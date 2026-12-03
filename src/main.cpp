@@ -34,7 +34,7 @@ const wchar_t kDefaultConfig[] =
 
 Widget* FromHwnd(HWND h) { return reinterpret_cast<Widget*>(GetWindowLongPtrW(h, GWLP_USERDATA)); }
 
-void SaveConfig() { g_ini.Save(g_configPath); }
+void WriteConfig() { g_ini.Save(g_configPath); }
 
 void SavePng(const void* bits, int w, int h, const std::wstring& path) {
     IWICImagingFactory* wic = nullptr;
@@ -162,7 +162,7 @@ void OpenConfig() {
 void SetLocked(bool locked) {
     g_locked = locked;
     g_ini.Set(L"Geral", L"Travado", locked ? L"1" : L"0");
-    SaveConfig();
+    WriteConfig();
 }
 
 void RunCommon(UINT cmd) {
@@ -228,7 +228,7 @@ LRESULT CALLBACK WidgetProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         w->y = rc.top;
         g_ini.Set(w->id, L"X", std::to_wstring(w->x));
         g_ini.Set(w->id, L"Y", std::to_wstring(w->y));
-        SaveConfig();
+        WriteConfig();
         return 0;
     }
     case WM_NCRBUTTONUP: ShowWidgetMenu(*w); return 0;
@@ -256,6 +256,21 @@ LRESULT CALLBACK WidgetProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         w->tracking = false;
         w->MouseLeave();
         return 0;
+    case WM_DROPFILES: {
+        auto drop = reinterpret_cast<HDROP>(wp);
+        std::vector<std::wstring> paths;
+        UINT count = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
+        for (UINT i = 0; i < count; i++) {
+            UINT len = DragQueryFileW(drop, i, nullptr, 0);
+            std::wstring path(len, L'\0');
+            DragQueryFileW(drop, i, path.data(), len + 1);
+            paths.push_back(path);
+        }
+        DragFinish(drop);
+        w->Drop(paths);
+        app::Redraw(*w);
+        return 0;
+    }
     case WM_TIMER:
         if (wp == kTimerUpdate) {
             w->Tick();
@@ -298,7 +313,7 @@ LRESULT CALLBACK HostProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_ENDSESSION:
         if (wp) {
             CloseEditor(EditResult::Commit);
-            SaveConfig();
+            WriteConfig();
         }
         return 0;
     }
@@ -342,6 +357,7 @@ void LoadWidgets() {
                                   w->x, w->y, 1, 1, nullptr, nullptr, GetModuleHandleW(nullptr), w.get());
         w->dpi = GetDpiForWindow(w->hwnd);
         PinToDesktop(w->hwnd);
+        if (w->AcceptsFiles()) DragAcceptFiles(w->hwnd, TRUE);
         ChangeWindowMessageFilterEx(w->hwnd, g_taskbarCreated, MSGFLT_ALLOW, nullptr);
         g_widgets.push_back(std::move(w));
     }
@@ -390,10 +406,17 @@ bool Locked() { return g_locked; }
 
 const Ini& Config() { return g_ini; }
 
-void SetOption(Widget& w, const std::wstring& key, const std::wstring& value) {
+void SetOption(Widget& w, const std::wstring& key, const std::wstring& value, bool save) {
     g_ini.Set(w.id, key, value);
-    SaveConfig();
+    if (save) WriteConfig();
 }
+
+void RemoveOption(Widget& w, const std::wstring& key, bool save) {
+    g_ini.Remove(w.id, key);
+    if (save) WriteConfig();
+}
+
+void SaveConfig() { WriteConfig(); }
 
 std::wstring DataPath(const Widget& w, const wchar_t* suffix) { return g_dataDir + L"\\" + w.id + L"." + suffix; }
 

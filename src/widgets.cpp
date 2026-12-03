@@ -9,6 +9,8 @@ std::unique_ptr<Widget> MakeSystemMonitor();
 std::unique_ptr<Widget> MakeNetwork();
 std::unique_ptr<Widget> MakeCountdown();
 std::unique_ptr<Widget> MakeQuotes();
+std::unique_ptr<Widget> MakeLauncher();
+std::unique_ptr<Widget> MakePicture();
 
 const std::vector<WidgetType>& WidgetTypes() {
     static const std::vector<WidgetType> types = {
@@ -21,6 +23,8 @@ const std::vector<WidgetType>& WidgetTypes() {
         {L"rede", L"network", L"Rede", L"Network", MakeNetwork},
         {L"contagem", L"countdown", L"Contagem regressiva", L"Countdown", MakeCountdown},
         {L"frases", L"quotes", L"Frases", L"Quotes", MakeQuotes},
+        {L"atalhos", L"launcher", L"Atalhos", L"Shortcuts", MakeLauncher},
+        {L"foto", L"picture", L"Foto", L"Photo", MakePicture},
     };
     return types;
 }

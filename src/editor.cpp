@@ -1,5 +1,7 @@
 #include "app.h"
 
+#include <shobjidl.h>
+
 #include <cmath>
 
 namespace {
@@ -195,4 +197,28 @@ bool CopyToClipboard(HWND owner, const std::wstring& text) {
     }
     CloseClipboard();
     return mem != nullptr;
+}
+
+std::wstring PickPath(HWND owner, bool folder, const wchar_t* filterName, const wchar_t* filterSpec) {
+    IFileOpenDialog* dialog = nullptr;
+    if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog)))) return {};
+    DWORD options = 0;
+    dialog->GetOptions(&options);
+    dialog->SetOptions(options | FOS_FORCEFILESYSTEM | (folder ? FOS_PICKFOLDERS : 0));
+    if (!folder && filterName && filterSpec) {
+        COMDLG_FILTERSPEC spec[] = {{filterName, filterSpec}, {T(L"Todos os arquivos", L"All files"), L"*.*"}};
+        dialog->SetFileTypes(2, spec);
+    }
+    std::wstring result;
+    if (SUCCEEDED(dialog->Show(owner))) {
+        IShellItem* item = nullptr;
+        if (SUCCEEDED(dialog->GetResult(&item))) {
+            PWSTR path = nullptr;
+            if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path))) result = path;
+            CoTaskMemFree(path);
+            item->Release();
+        }
+    }
+    dialog->Release();
+    return result;
 }

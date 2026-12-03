@@ -163,6 +163,8 @@ public:
     virtual void Menu(HMENU menu) { (void)menu; }
     virtual bool Command(UINT cmd) { (void)cmd; return false; }
     virtual void ReleaseResources() {}
+    virtual bool AcceptsFiles() const { return false; }
+    virtual void Drop(const std::vector<std::wstring>& paths) { (void)paths; }
 };
 
 constexpr UINT kWidgetCommand = 2000;
@@ -185,11 +187,14 @@ void OpenEditor(Widget& w, const D2D1_RECT_F& rect, const std::wstring& text, bo
 void CloseEditor(EditResult result);
 bool Editing(const Widget& w);
 bool CopyToClipboard(HWND owner, const std::wstring& text);
+std::wstring PickPath(HWND owner, bool folder, const wchar_t* filterName = nullptr, const wchar_t* filterSpec = nullptr);
 
 namespace app {
 bool Locked();
 const Ini& Config();
-void SetOption(Widget& w, const std::wstring& key, const std::wstring& value);
+void SetOption(Widget& w, const std::wstring& key, const std::wstring& value, bool save = true);
+void RemoveOption(Widget& w, const std::wstring& key, bool save = true);
+void SaveConfig();
 std::wstring DataPath(const Widget& w, const wchar_t* suffix);
 void Redraw(Widget& w);
 }
