@@ -295,7 +295,10 @@ LRESULT CALLBACK HostProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         }
         return TRUE;
     case WM_ENDSESSION:
-        if (wp) SaveConfig();
+        if (wp) {
+            CloseEditor(EditResult::Commit);
+            SaveConfig();
+        }
         return 0;
     }
     return DefWindowProcW(h, msg, wp, lp);
@@ -315,8 +318,13 @@ void Place(Widget& w, int index) {
     w.y = work.top + 48 + (index % 3) * 300;
 }
 
-void LoadWidgets() {
+void DestroyWidgets() {
+    CloseEditor(EditResult::Commit);
     g_widgets.clear();
+}
+
+void LoadWidgets() {
+    DestroyWidgets();
     int index = 0;
     for (const auto& section : g_ini.Sections()) {
         const WidgetType* type = FindWidgetType(g_ini.Get(section, L"Tipo"));
@@ -436,7 +444,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
 
     LoadWidgets();
     if (!g_dumpDir.empty()) {
-        g_widgets.clear();
+        DestroyWidgets();
         return 0;
     }
     SetProcessWorkingSetSize(GetCurrentProcess(), static_cast<SIZE_T>(-1), static_cast<SIZE_T>(-1));
@@ -446,7 +454,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
-    g_widgets.clear();
+    DestroyWidgets();
     if (mutex) ReleaseMutex(mutex);
     return 0;
 }

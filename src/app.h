@@ -176,6 +176,14 @@ struct WidgetType {
 const std::vector<WidgetType>& WidgetTypes();
 const WidgetType* FindWidgetType(const std::wstring& key);
 
+enum class EditResult { Commit, Cancel, Next };
+using EditDone = std::function<void(EditResult, const std::wstring&)>;
+
+void OpenEditor(Widget& w, const D2D1_RECT_F& rect, const std::wstring& text, bool multiline, float fontSize, EditDone done);
+void CloseEditor(EditResult result);
+bool Editing(const Widget& w);
+bool CopyToClipboard(HWND owner, const std::wstring& text);
+
 namespace app {
 bool Locked();
 const Ini& Config();
