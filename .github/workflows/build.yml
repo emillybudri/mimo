@@ -9,33 +9,69 @@ on:
 permissions:
   contents: write
 
+env:
+  ZIG_VERSION: 0.17.1
+  ZIG_SHA256: b03f477a1943673e02aca0f570e8030dffd536ce1f45cbc4d3326ec31159562e
+
 jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: mlugg/setup-zig@v2
-        with:
-          version: 0.17.1
-      - name: Compilar
+      - uses: actions/checkout@v7
+
+      - name: Install Zig
+        shell: pwsh
+        run: |
+          $name = "zig-x86_64-windows-$env:ZIG_VERSION"
+          $zip = "$env:RUNNER_TEMP\$name.zip"
+          Invoke-WebRequest "https://ziglang.org/download/$env:ZIG_VERSION/$name.zip" -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:ZIG_SHA256) { throw "Zig download does not match the expected SHA-256" }
+          Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+          "$env:RUNNER_TEMP\$name" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      - name: Build
         shell: cmd
         run: .\build.cmd
-      - name: Conferir
+
+      - name: Check
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force teste | Out-Null
           .\dist\mimo.exe --dados teste --png teste\png | Out-Null
           $n = (Get-ChildItem teste\png -Filter *.png).Count
-          if ($n -lt 3) { throw "esperava 3 imagens, saíram $n" }
-      - uses: actions/upload-artifact@v4
+          if ($n -lt 3) { throw "expected 3 images, got $n" }
+
+      - uses: actions/upload-artifact@v7
         with:
           name: mimo
           path: dist/mimo.exe
-      - name: Publicar versão
+
+      - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
         run: |
-          Compress-Archive -Path dist\mimo.exe, LICENSE, README.md -DestinationPath mimo-${{ github.ref_name }}.zip
-          gh release create ${{ github.ref_name }} dist\mimo.exe mimo-${{ github.ref_name }}.zip --title "Mimo ${{ github.ref_name }}" --generate-notes
+          $version = $env:TAG.TrimStart('v')
+          if (-not (Select-String -Path res\mimo.rc -SimpleMatch "`"FileVersion`", `"$version`"" -Quiet)) {
+            throw "res/mimo.rc is not at version $version"
+          }
+          $lines = Get-Content CHANGELOG.md -Encoding utf8
+          $start = ($lines | Select-String -Pattern "^## \[$([regex]::Escape($version))\]" | Select-Object -First 1).LineNumber
+          if (-not $start) { throw "CHANGELOG.md has no section for $version" }
+          $rest = $lines[$start..($lines.Count - 1)]
+          $next = ($rest | Select-String -Pattern '^## \[|^\[.+\]: http' | Select-Object -First 1).LineNumber
+          $notes = if ($next) { $rest[0..($next - 2)] } else { $rest }
+          ($notes -join "`n").Trim() | Out-File -Encoding utf8 notes.md
+
+          Compress-Archive -Path dist\mimo.exe, LICENSE, README.md, README.pt-BR.md -DestinationPath "mimo-$env:TAG.zip"
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG dist\mimo.exe "mimo-$env:TAG.zip" --clobber
+            if ($LASTEXITCODE -ne 0) { throw "could not upload the release files" }
+            gh release edit $env:TAG --notes-file notes.md
+          } else {
+            gh release create $env:TAG dist\mimo.exe "mimo-$env:TAG.zip" --title "Mimo $env:TAG" --notes-file notes.md --verify-tag
+          }
+          if ($LASTEXITCODE -ne 0) { throw "could not publish the release" }
