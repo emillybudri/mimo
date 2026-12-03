@@ -714,6 +714,12 @@ std::wstring KnownFolder(REFKNOWNFOLDERID id) {
     return out;
 }
 
+std::wstring FullPath(const std::wstring& path) {
+    wchar_t buf[MAX_PATH];
+    DWORD n = GetFullPathNameW(path.c_str(), MAX_PATH, buf, nullptr);
+    return n && n < MAX_PATH ? std::wstring(buf, n) : path;
+}
+
 void ResolvePaths(int argc, wchar_t** argv) {
     wchar_t buf[MAX_PATH];
     GetModuleFileNameW(nullptr, buf, MAX_PATH);
@@ -721,14 +727,15 @@ void ResolvePaths(int argc, wchar_t** argv) {
     g_exeDir = g_exeDir.substr(0, g_exeDir.find_last_of(L'\\'));
     for (int i = 1; i + 1 < argc; i++) {
         if (!wcscmp(argv[i], L"--dados") || !wcscmp(argv[i], L"--data")) {
-            g_dataDir = argv[i + 1];
+            g_dataDir = FullPath(argv[i + 1]);
             g_customData = true;
         }
-        if (!wcscmp(argv[i], L"--png")) g_dumpDir = argv[i + 1];
+        if (!wcscmp(argv[i], L"--png")) g_dumpDir = FullPath(argv[i + 1]);
         if (!wcscmp(argv[i], L"--esperar") || !wcscmp(argv[i], L"--wait")) g_dumpWait = _wtoi(argv[i + 1]);
     }
     if (g_dataDir.empty()) g_dataDir = FileExists(g_exeDir + L"\\mimo.ini") ? g_exeDir : KnownFolder(FOLDERID_RoamingAppData) + L"\\Mimo";
     SHCreateDirectoryExW(nullptr, g_dataDir.c_str(), nullptr);
+    if (!g_dumpDir.empty()) SHCreateDirectoryExW(nullptr, g_dumpDir.c_str(), nullptr);
     g_configPath = g_dataDir + L"\\mimo.ini";
     if (!FileExists(g_configPath)) WriteTextAtomic(g_configPath, kDefaultConfig);
 }
