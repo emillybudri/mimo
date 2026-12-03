@@ -1,4 +1,5 @@
 #!/usr/bin/env sh
+# Mimo · (c) 2026 Emilly Budri · MIT License · https://github.com/emillybudri/mimo
 set -eu
 cd "$(dirname "$0")"
 mkdir -p dist

@@ -1,4 +1,5 @@
-﻿param(
+﻿# Mimo · (c) 2026 Emilly Budri · MIT License · https://github.com/emillybudri/mimo
+param(
     [string]$Exe = "$PSScriptRoot\..\dist\mimo.exe",
     [int]$Minutos = 10
 )

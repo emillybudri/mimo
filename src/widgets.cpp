@@ -1,3 +1,4 @@
+// Mimo · (c) 2026 Emilly Budri · MIT License · https://github.com/emillybudri/mimo
 #include "app.h"
 
 std::unique_ptr<Widget> MakeClock();

@@ -1,4 +1,5 @@
 @echo off
+rem Mimo - (c) 2026 Emilly Budri - MIT License - https://github.com/emillybudri/mimo
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 if not exist dist mkdir dist

@@ -1,3 +1,4 @@
+// Mimo · (c) 2026 Emilly Budri · MIT License · https://github.com/emillybudri/mimo
 #include "app.h"
 
 #include <shellapi.h>
@@ -47,7 +48,7 @@ HWND g_host = nullptr;
 UINT g_taskbarCreated = 0;
 
 const wchar_t kDefaultConfig[] =
-    L"; Mimo\r\n"
+    L"; Mimo, by Emilly Budri · https://github.com/emillybudri/mimo\r\n"
     L"[Geral]\r\n"
     L"Tema=rosa\r\n"
     L"Travado=1\r\n"

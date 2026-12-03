@@ -12,11 +12,12 @@ BEGIN
     BEGIN
         BLOCK "041604B0"
         BEGIN
+            VALUE "Comments", "https://github.com/emillybudri/mimo"
             VALUE "CompanyName", "Emilly Budri"
             VALUE "FileDescription", "Mimo"
             VALUE "FileVersion", "1.0.0"
             VALUE "InternalName", "mimo"
-            VALUE "LegalCopyright", "MIT"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Emilly Budri. MIT License."
             VALUE "OriginalFilename", "mimo.exe"
             VALUE "ProductName", "Mimo"
             VALUE "ProductVersion", "1.0.0"
