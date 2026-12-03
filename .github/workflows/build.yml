@@ -1,0 +1,41 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+      - name: Compilar
+        shell: cmd
+        run: .\build.cmd
+      - name: Conferir
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force teste | Out-Null
+          .\dist\mimo.exe --dados teste --png teste\png | Out-Null
+          $n = (Get-ChildItem teste\png -Filter *.png).Count
+          if ($n -lt 3) { throw "esperava 3 imagens, saíram $n" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mimo
+          path: dist/mimo.exe
+      - name: Publicar versão
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive -Path dist\mimo.exe, LICENSE, README.md -DestinationPath mimo-${{ github.ref_name }}.zip
+          gh release create ${{ github.ref_name }} dist\mimo.exe mimo-${{ github.ref_name }}.zip --title "Mimo ${{ github.ref_name }}" --generate-notes
