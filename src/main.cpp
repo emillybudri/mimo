@@ -13,6 +13,7 @@ constexpr wchar_t kWidgetClass[] = L"MimoWidget";
 constexpr wchar_t kHostClass[] = L"MimoHost";
 
 constexpr UINT kMsgTray = WM_APP + 10, kMsgRemove = WM_APP + 11;
+constexpr UINT_PTR kTimerReload = 2;
 constexpr wchar_t kRunKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 constexpr wchar_t kProjectUrl[] = L"https://github.com/emillybudri/mimo";
 
@@ -26,6 +27,7 @@ enum : UINT {
     kCmdStartup,
     kCmdFolder,
     kCmdAbout,
+    kCmdReload,
 };
 constexpr UINT kThemeBase = 300, kSizeBase = 400, kOpacityBase = 500, kAddBase = 600, kAllThemeBase = 700;
 const int kSizes[] = {50, 75, 100, 125, 150, 200};
@@ -61,7 +63,18 @@ const wchar_t kDefaultConfig[] =
 
 Widget* FromHwnd(HWND h) { return reinterpret_cast<Widget*>(GetWindowLongPtrW(h, GWLP_USERDATA)); }
 
-void WriteConfig() { g_ini.Save(g_configPath); }
+FILETIME g_configTime{};
+
+FILETIME ConfigTime() {
+    WIN32_FILE_ATTRIBUTE_DATA data{};
+    GetFileAttributesExW(g_configPath.c_str(), GetFileExInfoStandard, &data);
+    return data.ftLastWriteTime;
+}
+
+void WriteConfig() {
+    g_ini.Save(g_configPath);
+    g_configTime = ConfigTime();
+}
 
 void SavePng(const void* bits, int w, int h, const std::wstring& path) {
     IWICImagingFactory* wic = nullptr;
@@ -242,6 +255,7 @@ void SetLocked(bool locked) {
 
 Widget* AddWidget(const std::wstring& type, const Widget* from = nullptr);
 void SetHidden(bool hidden);
+void Reload();
 
 std::wstring StartupCommand() {
     wchar_t exe[MAX_PATH];
@@ -299,6 +313,7 @@ void RunCommon(UINT cmd, Widget* w) {
     case kCmdStartup: SetStartsWithWindows(!StartsWithWindows()); break;
     case kCmdFolder: ShellExecuteW(nullptr, L"open", g_dataDir.c_str(), nullptr, nullptr, SW_SHOWNORMAL); break;
     case kCmdAbout: ShellExecuteW(nullptr, L"open", kProjectUrl, nullptr, nullptr, SW_SHOWNORMAL); break;
+    case kCmdReload: Reload(); break;
     }
 }
 
@@ -502,6 +517,7 @@ void ShowTrayMenu() {
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, kCmdEditConfig, T(L"Editar configuração", L"Edit settings"));
     AppendMenuW(menu, MF_STRING, kCmdFolder, T(L"Abrir pasta dos dados", L"Open data folder"));
+    AppendMenuW(menu, MF_STRING, kCmdReload, T(L"Recarregar", L"Reload"));
     AppendMenuW(menu, MF_STRING, kCmdAbout, T(L"Sobre o Mimo", L"About Mimo"));
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, kCmdExit, T(L"Sair", L"Quit"));
@@ -566,6 +582,13 @@ LRESULT CALLBACK HostProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         if (lp == WM_LBUTTONUP || lp == WM_RBUTTONUP) ShowTrayMenu();
         return 0;
     case kMsgRemove: RemoveWidget(reinterpret_cast<HWND>(wp)); return 0;
+    case WM_TIMER:
+        if (wp == kTimerReload) {
+            KillTimer(h, kTimerReload);
+            FILETIME now = ConfigTime();
+            if (CompareFileTime(&now, &g_configTime) != 0) Reload();
+        }
+        return 0;
     case WM_POWERBROADCAST:
         if (wp == PBT_APMRESUMEAUTOMATIC || wp == PBT_APMRESUMESUSPEND) {
             RefreshAll();
@@ -690,6 +713,41 @@ void LoadWidgets() {
     }
 }
 
+void ReadSettings() {
+    g_ini.Load(g_configPath);
+    g_configTime = ConfigTime();
+    SetLanguage(g_ini.Get(L"Geral", L"Idioma", L"auto"));
+    g_locked = g_ini.Flag(L"Geral", L"Travado", true);
+}
+
+void Reload() {
+    CloseEditor(EditResult::Commit);
+    ReadSettings();
+    LoadWidgets();
+}
+
+void WatchConfig() {
+    HANDLE change = FindFirstChangeNotificationW(g_dataDir.c_str(), FALSE, FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_FILE_NAME);
+    MSG msg;
+    for (;;) {
+        DWORD r = MsgWaitForMultipleObjects(change != INVALID_HANDLE_VALUE ? 1 : 0, &change, FALSE, INFINITE, QS_ALLINPUT);
+        if (r == WAIT_OBJECT_0 && change != INVALID_HANDLE_VALUE) {
+            FindNextChangeNotification(change);
+            FILETIME now = ConfigTime();
+            if (CompareFileTime(&now, &g_configTime) != 0) SetTimer(g_host, kTimerReload, 400, nullptr);
+            continue;
+        }
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            if (msg.message == WM_QUIT) {
+                if (change != INVALID_HANDLE_VALUE) FindCloseChangeNotification(change);
+                return;
+            }
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    }
+}
+
 std::wstring KnownFolder(REFKNOWNFOLDERID id) {
     PWSTR path = nullptr;
     std::wstring out;
@@ -765,9 +823,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &throttling, sizeof(throttling));
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
-    g_ini.Load(g_configPath);
-    SetLanguage(g_ini.Get(L"Geral", L"Idioma", L"auto"));
-    g_locked = g_ini.Flag(L"Geral", L"Travado", true);
+    ReadSettings();
     if (!InitGraphics({g_exeDir + L"\\fontes", g_dataDir + L"\\fontes"})) {
         MessageBoxW(nullptr, T(L"Não foi possível iniciar os gráficos.", L"Could not start graphics."), L"Mimo", MB_ICONERROR);
         return 1;
@@ -800,11 +856,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     AddTrayIcon();
     SetProcessWorkingSetSize(GetCurrentProcess(), static_cast<SIZE_T>(-1), static_cast<SIZE_T>(-1));
 
-    MSG msg;
-    while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
-        TranslateMessage(&msg);
-        DispatchMessageW(&msg);
-    }
+    WatchConfig();
     DestroyWidgets();
     if (g_tray.hWnd) Shell_NotifyIconW(NIM_DELETE, &g_tray);
     if (mutex) ReleaseMutex(mutex);
