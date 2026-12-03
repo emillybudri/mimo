@@ -12,8 +12,22 @@ constexpr UINT kTimerUpdate = 1;
 constexpr wchar_t kWidgetClass[] = L"MimoWidget";
 constexpr wchar_t kHostClass[] = L"MimoHost";
 
-enum : UINT { kCmdMove = 100, kCmdEditConfig, kCmdExit };
-constexpr UINT kThemeBase = 300, kSizeBase = 400, kOpacityBase = 500;
+constexpr UINT kMsgTray = WM_APP + 10, kMsgRemove = WM_APP + 11;
+constexpr wchar_t kRunKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+constexpr wchar_t kProjectUrl[] = L"https://github.com/emillybudri/mimo";
+
+enum : UINT {
+    kCmdMove = 100,
+    kCmdEditConfig,
+    kCmdExit,
+    kCmdDuplicate,
+    kCmdRemove,
+    kCmdHide,
+    kCmdStartup,
+    kCmdFolder,
+    kCmdAbout,
+};
+constexpr UINT kThemeBase = 300, kSizeBase = 400, kOpacityBase = 500, kAddBase = 600, kAllThemeBase = 700;
 const int kSizes[] = {50, 75, 100, 125, 150, 200};
 const int kOpacities[] = {100, 90, 75, 60, 40};
 
@@ -23,6 +37,10 @@ Ini g_ini;
 std::vector<std::unique_ptr<Widget>> g_widgets;
 bool g_locked = true;
 bool g_displayOn = true;
+bool g_hidden = false;
+bool g_customData = false;
+NOTIFYICONDATAW g_tray{};
+HICON g_icon = nullptr;
 HWND g_host = nullptr;
 UINT g_taskbarCreated = 0;
 
@@ -33,7 +51,13 @@ const wchar_t kDefaultConfig[] =
     L"Travado=1\r\n"
     L"\r\n"
     L"[relogio]\r\n"
-    L"Tipo=relogio\r\n";
+    L"Tipo=relogio\r\n"
+    L"\r\n"
+    L"[calendario]\r\n"
+    L"Tipo=calendario\r\n"
+    L"\r\n"
+    L"[tarefas]\r\n"
+    L"Tipo=tarefas\r\n";
 
 Widget* FromHwnd(HWND h) { return reinterpret_cast<Widget*>(GetWindowLongPtrW(h, GWLP_USERDATA)); }
 
@@ -66,6 +90,48 @@ void SavePng(const void* bits, int w, int h, const std::wstring& path) {
     SafeRelease(encoder);
     SafeRelease(stream);
     wic->Release();
+}
+
+HICON MakeAppIcon(int size) {
+    BITMAPINFO bi = {};
+    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+    bi.bmiHeader.biWidth = size;
+    bi.bmiHeader.biHeight = -size;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    void* bits = nullptr;
+    HBITMAP color = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (!color) return nullptr;
+    auto* px = static_cast<DWORD*>(bits);
+    const float s = static_cast<float>(size), r = s * 0.28f;
+    auto inRounded = [](float x, float y, float x0, float y0, float x1, float y1, float rad) {
+        float cx = std::clamp(x, x0 + rad, x1 - rad), cy = std::clamp(y, y0 + rad, y1 - rad);
+        return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= rad * rad;
+    };
+    for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++) {
+            float bg = 0, fg = 0;
+            for (int sy = 0; sy < 4; sy++)
+                for (int sx = 0; sx < 4; sx++) {
+                    float fx = x + (sx + 0.5f) / 4.f, fy = y + (sy + 0.5f) / 4.f;
+                    if (!inRounded(fx, fy, 0, 0, s, s, r)) continue;
+                    bg += 1;
+                    bool card = inRounded(fx, fy, s * 0.2f, s * 0.2f, s * 0.62f, s * 0.5f, s * 0.08f);
+                    float dx = fx - s * 0.66f, dy = fy - s * 0.68f;
+                    bool dot = dx * dx + dy * dy <= (s * 0.15f) * (s * 0.15f);
+                    if (card || dot) fg += 1;
+                }
+            float a = bg / 16.f, w = bg > 0 ? fg / bg : 0.f;
+            float rr = 214 + (255 - 214) * w, gg = 51 + (255 - 51) * w, bb = 108 + (255 - 108) * w;
+            px[y * size + x] = (static_cast<DWORD>(a * 255) << 24) | (static_cast<DWORD>(rr * a) << 16) |
+                               (static_cast<DWORD>(gg * a) << 8) | static_cast<DWORD>(bb * a);
+        }
+    HBITMAP mask = CreateBitmap(size, size, 1, 1, nullptr);
+    ICONINFO info = {TRUE, 0, 0, mask, color};
+    HICON icon = CreateIconIndirect(&info);
+    DeleteObject(mask);
+    DeleteObject(color);
+    return icon;
 }
 
 bool EnsureTarget(Widget& w) {
@@ -144,7 +210,7 @@ void ReadAppearance(Widget& w) {
 
 void Schedule(Widget& w) {
     KillTimer(w.hwnd, kTimerUpdate);
-    if (!g_displayOn) return;
+    if (!g_displayOn || g_hidden) return;
     DWORD ms = w.NextUpdate();
     if (ms == INFINITE) return;
     ms = std::max<DWORD>(ms, 50);
@@ -174,12 +240,73 @@ void SetLocked(bool locked) {
     WriteConfig();
 }
 
-void RunCommon(UINT cmd) {
+Widget* AddWidget(const std::wstring& type, const Widget* from = nullptr);
+void SetHidden(bool hidden);
+
+std::wstring StartupCommand() {
+    wchar_t exe[MAX_PATH];
+    GetModuleFileNameW(nullptr, exe, MAX_PATH);
+    std::wstring cmd = L"\"" + std::wstring(exe) + L"\"";
+    if (g_customData) cmd += L" --dados \"" + g_dataDir + L"\"";
+    return cmd;
+}
+
+bool StartsWithWindows() {
+    wchar_t buf[1024];
+    DWORD size = sizeof(buf);
+    return RegGetValueW(HKEY_CURRENT_USER, kRunKey, L"Mimo", RRF_RT_REG_SZ, nullptr, buf, &size) == ERROR_SUCCESS;
+}
+
+void SetStartsWithWindows(bool on) {
+    HKEY key;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, kRunKey, 0, KEY_SET_VALUE, &key) != ERROR_SUCCESS) return;
+    if (on) {
+        std::wstring cmd = StartupCommand();
+        RegSetValueExW(key, L"Mimo", 0, REG_SZ, reinterpret_cast<const BYTE*>(cmd.c_str()), static_cast<DWORD>((cmd.size() + 1) * sizeof(wchar_t)));
+    } else {
+        RegDeleteValueW(key, L"Mimo");
+    }
+    RegCloseKey(key);
+}
+
+void SetThemeForAll(const std::wstring& name) {
+    g_ini.Set(L"Geral", L"Tema", name);
+    for (auto& w : g_widgets) {
+        g_ini.Remove(w->id, L"Tema");
+        ReadAppearance(*w);
+        w->ReleaseResources();
+        Present(*w);
+    }
+    WriteConfig();
+}
+
+void RunCommon(UINT cmd, Widget* w) {
+    if (cmd >= kAddBase && cmd < kAddBase + WidgetTypes().size()) {
+        AddWidget(WidgetTypes()[cmd - kAddBase].key);
+        return;
+    }
     switch (cmd) {
     case kCmdMove: SetLocked(!g_locked); break;
     case kCmdEditConfig: OpenConfig(); break;
     case kCmdExit: PostQuitMessage(0); break;
+    case kCmdDuplicate:
+        if (w) AddWidget(w->type, w);
+        break;
+    case kCmdRemove:
+        if (w) PostMessageW(g_host, kMsgRemove, reinterpret_cast<WPARAM>(w->hwnd), 0);
+        break;
+    case kCmdHide: SetHidden(!g_hidden); break;
+    case kCmdStartup: SetStartsWithWindows(!StartsWithWindows()); break;
+    case kCmdFolder: ShellExecuteW(nullptr, L"open", g_dataDir.c_str(), nullptr, nullptr, SW_SHOWNORMAL); break;
+    case kCmdAbout: ShellExecuteW(nullptr, L"open", kProjectUrl, nullptr, nullptr, SW_SHOWNORMAL); break;
     }
+}
+
+HMENU AddMenu() {
+    HMENU sub = CreatePopupMenu();
+    const auto& types = WidgetTypes();
+    for (size_t i = 0; i < types.size(); i++) AppendMenuW(sub, MF_STRING, kAddBase + static_cast<UINT>(i), T(types[i].pt, types[i].en));
+    return sub;
 }
 
 std::vector<std::wstring> ThemeNames() {
@@ -242,7 +369,10 @@ void ShowWidgetMenu(Widget& w) {
     w.Menu(menu);
     if (GetMenuItemCount(menu) > before) AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendAppearance(menu, w);
+    AppendMenuW(menu, MF_STRING, kCmdDuplicate, T(L"Duplicar", L"Duplicate"));
+    AppendMenuW(menu, MF_STRING, kCmdRemove, T(L"Remover este widget…", L"Remove this widget…"));
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(AddMenu()), T(L"Adicionar widget", L"Add widget"));
     AppendMenuW(menu, MF_STRING | (g_locked ? 0 : MF_CHECKED), kCmdMove, T(L"Mover widgets", L"Move widgets"));
     AppendMenuW(menu, MF_STRING, kCmdEditConfig, T(L"Editar configuração", L"Edit settings"));
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
@@ -256,7 +386,7 @@ void ShowWidgetMenu(Widget& w) {
     if (cmd >= kWidgetCommand) {
         if (w.Command(cmd)) app::Redraw(w);
     } else if (!RunAppearance(w, cmd)) {
-        RunCommon(cmd);
+        RunCommon(cmd, &w);
     }
 }
 
@@ -357,8 +487,85 @@ LRESULT CALLBACK WidgetProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     return DefWindowProcW(h, msg, wp, lp);
 }
 
+void ShowTrayMenu() {
+    HMENU menu = CreatePopupMenu();
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(AddMenu()), T(L"Adicionar widget", L"Add widget"));
+    AppendMenuW(menu, MF_STRING | (g_hidden ? MF_CHECKED : 0), kCmdHide, T(L"Ocultar widgets", L"Hide widgets"));
+    AppendMenuW(menu, MF_STRING | (g_locked ? 0 : MF_CHECKED), kCmdMove, T(L"Mover widgets", L"Move widgets"));
+    HMENU themes = CreatePopupMenu();
+    auto names = ThemeNames();
+    std::wstring current = Lower(g_ini.Get(L"Geral", L"Tema", L"rosa"));
+    for (size_t i = 0; i < names.size() && i < 100; i++)
+        AppendMenuW(themes, MF_STRING | (names[i] == current ? MF_CHECKED : 0), kAllThemeBase + static_cast<UINT>(i), Capitalize(names[i]).c_str());
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(themes), T(L"Tema de todos", L"Theme for all"));
+    AppendMenuW(menu, MF_STRING | (StartsWithWindows() ? MF_CHECKED : 0), kCmdStartup, T(L"Iniciar com o Windows", L"Start with Windows"));
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING, kCmdEditConfig, T(L"Editar configuração", L"Edit settings"));
+    AppendMenuW(menu, MF_STRING, kCmdFolder, T(L"Abrir pasta dos dados", L"Open data folder"));
+    AppendMenuW(menu, MF_STRING, kCmdAbout, T(L"Sobre o Mimo", L"About Mimo"));
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING, kCmdExit, T(L"Sair", L"Quit"));
+    POINT pt;
+    GetCursorPos(&pt);
+    SetForegroundWindow(g_host);
+    UINT cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY, pt.x, pt.y, 0, g_host, nullptr);
+    DestroyMenu(menu);
+    PostMessageW(g_host, WM_NULL, 0, 0);
+    if (cmd >= kAllThemeBase && cmd < kAllThemeBase + 100) {
+        if (cmd - kAllThemeBase < names.size()) SetThemeForAll(names[cmd - kAllThemeBase]);
+    } else if (cmd) {
+        RunCommon(cmd, nullptr);
+    }
+}
+
+void AddTrayIcon() {
+    if (!g_ini.Flag(L"Geral", L"Bandeja", true)) return;
+    g_tray.cbSize = sizeof(g_tray);
+    g_tray.hWnd = g_host;
+    g_tray.uID = 1;
+    g_tray.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
+    g_tray.uCallbackMessage = kMsgTray;
+    g_tray.hIcon = g_icon;
+    wcscpy_s(g_tray.szTip, L"Mimo");
+    Shell_NotifyIconW(NIM_ADD, &g_tray);
+}
+
+void RemoveWidget(HWND hwnd) {
+    auto it = std::find_if(g_widgets.begin(), g_widgets.end(), [&](const auto& w) { return w->hwnd == hwnd; });
+    if (it == g_widgets.end()) return;
+    Widget& w = **it;
+    std::wstring question = T(L"Remover este widget? O que estiver escrito nele vai para a Lixeira.",
+                              L"Remove this widget? Anything written in it goes to the Recycle Bin.");
+    if (MessageBoxW(nullptr, question.c_str(), L"Mimo", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_TOPMOST) != IDYES) return;
+    CloseEditor(EditResult::Cancel);
+    std::wstring files;
+    for (const wchar_t* suffix : {L"tarefas.txt", L"nota.txt", L"frases.txt"}) {
+        std::wstring path = app::DataPath(w, suffix);
+        if (FileExists(path)) files += path + L'\0';
+    }
+    if (!files.empty()) {
+        files += L'\0';
+        SHFILEOPSTRUCTW op{};
+        op.wFunc = FO_DELETE;
+        op.pFrom = files.c_str();
+        op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
+        SHFileOperationW(&op);
+    }
+    g_ini.RemoveSection(w.id);
+    WriteConfig();
+    g_widgets.erase(it);
+}
+
 LRESULT CALLBACK HostProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    if (g_taskbarCreated && msg == g_taskbarCreated) {
+        AddTrayIcon();
+        return 0;
+    }
     switch (msg) {
+    case kMsgTray:
+        if (lp == WM_LBUTTONUP || lp == WM_RBUTTONUP) ShowTrayMenu();
+        return 0;
+    case kMsgRemove: RemoveWidget(reinterpret_cast<HWND>(wp)); return 0;
     case WM_POWERBROADCAST:
         if (wp == PBT_APMRESUMEAUTOMATIC || wp == PBT_APMRESUMESUSPEND) {
             RefreshAll();
@@ -404,36 +611,82 @@ void DestroyWidgets() {
     g_widgets.clear();
 }
 
+Widget* CreateFromSection(const std::wstring& section, int index) {
+    const WidgetType* type = FindWidgetType(g_ini.Get(section, L"Tipo"));
+    if (!type) return nullptr;
+    std::unique_ptr<Widget> w = type->make();
+    w->id = section;
+    w->type = type->key;
+    ReadAppearance(*w);
+    w->Load(g_ini);
+    Place(*w, index);
+    w->hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kWidgetClass, section.c_str(), WS_POPUP, w->x,
+                              w->y, 1, 1, nullptr, nullptr, GetModuleHandleW(nullptr), w.get());
+    w->dpi = GetDpiForWindow(w->hwnd);
+    PinToDesktop(w->hwnd);
+    if (w->AcceptsFiles()) DragAcceptFiles(w->hwnd, TRUE);
+    ChangeWindowMessageFilterEx(w->hwnd, g_taskbarCreated, MSGFLT_ALLOW, nullptr);
+    g_widgets.push_back(std::move(w));
+    return g_widgets.back().get();
+}
+
+void Show(Widget& w) {
+    Present(w);
+    if (!g_hidden) ShowWindow(w.hwnd, SW_SHOWNOACTIVATE);
+    Schedule(w);
+}
+
+void SetHidden(bool hidden) {
+    g_hidden = hidden;
+    for (auto& w : g_widgets) {
+        if (hidden) {
+            KillTimer(w->hwnd, kTimerUpdate);
+            ShowWindow(w->hwnd, SW_HIDE);
+        } else {
+            Show(*w);
+        }
+    }
+}
+
+Widget* AddWidget(const std::wstring& type, const Widget* from) {
+    std::wstring id;
+    for (int n = 1; id.empty() || g_ini.Has(id); n++) id = n == 1 ? type : type + L"-" + std::to_wstring(n);
+    if (from) {
+        for (const auto& [key, value] : g_ini.Entries(from->id)) g_ini.Set(id, key, value);
+        g_ini.Set(id, L"X", std::to_wstring(from->x + 32));
+        g_ini.Set(id, L"Y", std::to_wstring(from->y + 32));
+        for (const wchar_t* suffix : {L"tarefas.txt", L"nota.txt", L"frases.txt"}) {
+            std::wstring src = app::DataPath(*from, suffix);
+            if (FileExists(src)) CopyFileW(src.c_str(), (g_dataDir + L"\\" + id + L"." + suffix).c_str(), TRUE);
+        }
+    } else {
+        g_ini.Set(id, L"Tipo", type);
+        POINT cursor;
+        GetCursorPos(&cursor);
+        RECT work = WorkAreaAt(cursor);
+        g_ini.Set(id, L"X", std::to_wstring((work.left + work.right) / 2 - 150));
+        g_ini.Set(id, L"Y", std::to_wstring((work.top + work.bottom) / 2 - 150));
+    }
+    Widget* w = CreateFromSection(id, static_cast<int>(g_widgets.size()));
+    if (!w) return nullptr;
+    if (g_hidden) SetHidden(false);
+    Show(*w);
+    WriteConfig();
+    return w;
+}
+
 void LoadWidgets() {
     DestroyWidgets();
     int index = 0;
-    for (const auto& section : g_ini.Sections()) {
-        const WidgetType* type = FindWidgetType(g_ini.Get(section, L"Tipo"));
-        if (!type) continue;
-        std::unique_ptr<Widget> w = type->make();
-        w->id = section;
-        w->type = type->key;
-        ReadAppearance(*w);
-        w->Load(g_ini);
-        Place(*w, index++);
-        w->hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kWidgetClass, section.c_str(), WS_POPUP,
-                                  w->x, w->y, 1, 1, nullptr, nullptr, GetModuleHandleW(nullptr), w.get());
-        w->dpi = GetDpiForWindow(w->hwnd);
-        PinToDesktop(w->hwnd);
-        if (w->AcceptsFiles()) DragAcceptFiles(w->hwnd, TRUE);
-        ChangeWindowMessageFilterEx(w->hwnd, g_taskbarCreated, MSGFLT_ALLOW, nullptr);
-        g_widgets.push_back(std::move(w));
-    }
+    for (const auto& section : g_ini.Sections())
+        if (CreateFromSection(section, index)) index++;
     for (int i = 0; !g_dumpDir.empty() && i < g_dumpWait; i++) {
         Sleep(1000);
         for (auto& w : g_widgets) w->Tick();
     }
     for (auto& w : g_widgets) {
-        Present(*w);
-        if (g_dumpDir.empty()) {
-            ShowWindow(w->hwnd, SW_SHOWNOACTIVATE);
-            Schedule(*w);
-        }
+        if (g_dumpDir.empty()) Show(*w);
+        else Present(*w);
     }
 }
 
@@ -451,7 +704,10 @@ void ResolvePaths(int argc, wchar_t** argv) {
     g_exeDir = buf;
     g_exeDir = g_exeDir.substr(0, g_exeDir.find_last_of(L'\\'));
     for (int i = 1; i + 1 < argc; i++) {
-        if (!wcscmp(argv[i], L"--dados") || !wcscmp(argv[i], L"--data")) g_dataDir = argv[i + 1];
+        if (!wcscmp(argv[i], L"--dados") || !wcscmp(argv[i], L"--data")) {
+            g_dataDir = argv[i + 1];
+            g_customData = true;
+        }
         if (!wcscmp(argv[i], L"--png")) g_dumpDir = argv[i + 1];
         if (!wcscmp(argv[i], L"--esperar") || !wcscmp(argv[i], L"--wait")) g_dumpWait = _wtoi(argv[i + 1]);
     }
@@ -533,12 +789,15 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     RegisterClassExW(&hc);
     g_host = CreateWindowExW(WS_EX_TOOLWINDOW, kHostClass, L"Mimo", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, instance, nullptr);
     RegisterPowerSettingNotification(g_host, &GUID_CONSOLE_DISPLAY_STATE, DEVICE_NOTIFY_WINDOW_HANDLE);
+    ChangeWindowMessageFilterEx(g_host, g_taskbarCreated, MSGFLT_ALLOW, nullptr);
 
     LoadWidgets();
     if (!g_dumpDir.empty()) {
         DestroyWidgets();
         return 0;
     }
+    g_icon = MakeAppIcon(GetSystemMetrics(SM_CXSMICON));
+    AddTrayIcon();
     SetProcessWorkingSetSize(GetCurrentProcess(), static_cast<SIZE_T>(-1), static_cast<SIZE_T>(-1));
 
     MSG msg;
@@ -547,6 +806,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         DispatchMessageW(&msg);
     }
     DestroyWidgets();
+    if (g_tray.hWnd) Shell_NotifyIconW(NIM_DELETE, &g_tray);
     if (mutex) ReleaseMutex(mutex);
     return 0;
 }
