@@ -105,48 +105,6 @@ void SavePng(const void* bits, int w, int h, const std::wstring& path) {
     wic->Release();
 }
 
-HICON MakeAppIcon(int size) {
-    BITMAPINFO bi = {};
-    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
-    bi.bmiHeader.biWidth = size;
-    bi.bmiHeader.biHeight = -size;
-    bi.bmiHeader.biPlanes = 1;
-    bi.bmiHeader.biBitCount = 32;
-    void* bits = nullptr;
-    HBITMAP color = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
-    if (!color) return nullptr;
-    auto* px = static_cast<DWORD*>(bits);
-    const float s = static_cast<float>(size), r = s * 0.28f;
-    auto inRounded = [](float x, float y, float x0, float y0, float x1, float y1, float rad) {
-        float cx = std::clamp(x, x0 + rad, x1 - rad), cy = std::clamp(y, y0 + rad, y1 - rad);
-        return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= rad * rad;
-    };
-    for (int y = 0; y < size; y++)
-        for (int x = 0; x < size; x++) {
-            float bg = 0, fg = 0;
-            for (int sy = 0; sy < 4; sy++)
-                for (int sx = 0; sx < 4; sx++) {
-                    float fx = x + (sx + 0.5f) / 4.f, fy = y + (sy + 0.5f) / 4.f;
-                    if (!inRounded(fx, fy, 0, 0, s, s, r)) continue;
-                    bg += 1;
-                    bool card = inRounded(fx, fy, s * 0.2f, s * 0.2f, s * 0.62f, s * 0.5f, s * 0.08f);
-                    float dx = fx - s * 0.66f, dy = fy - s * 0.68f;
-                    bool dot = dx * dx + dy * dy <= (s * 0.15f) * (s * 0.15f);
-                    if (card || dot) fg += 1;
-                }
-            float a = bg / 16.f, w = bg > 0 ? fg / bg : 0.f;
-            float rr = 214 + (255 - 214) * w, gg = 51 + (255 - 51) * w, bb = 108 + (255 - 108) * w;
-            px[y * size + x] = (static_cast<DWORD>(a * 255) << 24) | (static_cast<DWORD>(rr * a) << 16) |
-                               (static_cast<DWORD>(gg * a) << 8) | static_cast<DWORD>(bb * a);
-        }
-    HBITMAP mask = CreateBitmap(size, size, 1, 1, nullptr);
-    ICONINFO info = {TRUE, 0, 0, mask, color};
-    HICON icon = CreateIconIndirect(&info);
-    DeleteObject(mask);
-    DeleteObject(color);
-    return icon;
-}
-
 bool EnsureTarget(Widget& w) {
     if (w.rt) return true;
     D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
@@ -836,6 +794,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     wc.hInstance = instance;
     wc.lpszClassName = kWidgetClass;
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+    wc.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(1));
     RegisterClassExW(&wc);
     WNDCLASSEXW hc{};
     hc.cbSize = sizeof(hc);
@@ -852,7 +811,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         DestroyWidgets();
         return 0;
     }
-    g_icon = MakeAppIcon(GetSystemMetrics(SM_CXSMICON));
+    g_icon = static_cast<HICON>(LoadImageW(instance, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON),
+                                           GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR));
     AddTrayIcon();
     SetProcessWorkingSetSize(GetCurrentProcess(), static_cast<SIZE_T>(-1), static_cast<SIZE_T>(-1));
 
