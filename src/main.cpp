@@ -13,6 +13,9 @@ constexpr wchar_t kWidgetClass[] = L"MimoWidget";
 constexpr wchar_t kHostClass[] = L"MimoHost";
 
 enum : UINT { kCmdMove = 100, kCmdEditConfig, kCmdExit };
+constexpr UINT kThemeBase = 300, kSizeBase = 400, kOpacityBase = 500;
+const int kSizes[] = {50, 75, 100, 125, 150, 200};
+const int kOpacities[] = {100, 90, 75, 60, 40};
 
 std::wstring g_exeDir, g_dataDir, g_configPath, g_dumpDir;
 int g_dumpWait = 0;
@@ -133,6 +136,12 @@ void Present(Widget& w) {
     ReleaseDC(nullptr, screen);
 }
 
+void ReadAppearance(Widget& w) {
+    w.theme = ResolveTheme(g_ini, w.id);
+    w.scale = std::clamp(static_cast<float>(g_ini.Number(w.id, L"Escala", 100)) / 100.f, 0.4f, 4.f);
+    w.opacity = std::clamp(static_cast<float>(g_ini.Number(w.id, L"Opacidade", 100)) / 100.f, 0.1f, 1.f);
+}
+
 void Schedule(Widget& w) {
     KillTimer(w.hwnd, kTimerUpdate);
     if (!g_displayOn) return;
@@ -173,11 +182,67 @@ void RunCommon(UINT cmd) {
     }
 }
 
+std::vector<std::wstring> ThemeNames() {
+    std::vector<std::wstring> names;
+    for (const auto& t : BuiltinThemes()) names.push_back(t.name);
+    for (const auto& section : g_ini.Sections())
+        if (Lower(section).rfind(L"tema:", 0) == 0) names.push_back(Lower(section.substr(5)));
+    return names;
+}
+
+HMENU ThemeMenu(const std::wstring& current) {
+    HMENU sub = CreatePopupMenu();
+    auto names = ThemeNames();
+    for (size_t i = 0; i < names.size() && i < 100; i++)
+        AppendMenuW(sub, MF_STRING | (names[i] == current ? MF_CHECKED : 0), kThemeBase + static_cast<UINT>(i), Capitalize(names[i]).c_str());
+    return sub;
+}
+
+void ApplyAppearance(Widget& w) {
+    ReadAppearance(w);
+    w.ReleaseResources();
+    Present(w);
+}
+
+bool RunAppearance(Widget& w, UINT cmd) {
+    if (cmd >= kThemeBase && cmd < kThemeBase + 100) {
+        auto names = ThemeNames();
+        if (cmd - kThemeBase >= names.size()) return false;
+        g_ini.Set(w.id, L"Tema", names[cmd - kThemeBase]);
+    } else if (cmd >= kSizeBase && cmd < kSizeBase + std::size(kSizes)) {
+        g_ini.Set(w.id, L"Escala", std::to_wstring(kSizes[cmd - kSizeBase]));
+    } else if (cmd >= kOpacityBase && cmd < kOpacityBase + std::size(kOpacities)) {
+        g_ini.Set(w.id, L"Opacidade", std::to_wstring(kOpacities[cmd - kOpacityBase]));
+    } else {
+        return false;
+    }
+    WriteConfig();
+    ApplyAppearance(w);
+    return true;
+}
+
+void AppendAppearance(HMENU menu, Widget& w) {
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(ThemeMenu(w.theme.name)), T(L"Tema", L"Theme"));
+    HMENU size = CreatePopupMenu();
+    int scale = static_cast<int>(std::lround(w.scale * 100));
+    for (size_t i = 0; i < std::size(kSizes); i++)
+        AppendMenuW(size, MF_STRING | (scale == kSizes[i] ? MF_CHECKED : 0), kSizeBase + static_cast<UINT>(i), Format(L"%d%%", kSizes[i]).c_str());
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(size), T(L"Tamanho", L"Size"));
+    HMENU opacity = CreatePopupMenu();
+    int alpha = static_cast<int>(std::lround(w.opacity * 100));
+    for (size_t i = 0; i < std::size(kOpacities); i++)
+        AppendMenuW(opacity, MF_STRING | (alpha == kOpacities[i] ? MF_CHECKED : 0), kOpacityBase + static_cast<UINT>(i),
+                    Format(L"%d%%", kOpacities[i]).c_str());
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(opacity), T(L"Opacidade", L"Opacity"));
+}
+
 void ShowWidgetMenu(Widget& w) {
     HMENU menu = CreatePopupMenu();
     int before = GetMenuItemCount(menu);
     w.Menu(menu);
     if (GetMenuItemCount(menu) > before) AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendAppearance(menu, w);
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING | (g_locked ? 0 : MF_CHECKED), kCmdMove, T(L"Mover widgets", L"Move widgets"));
     AppendMenuW(menu, MF_STRING, kCmdEditConfig, T(L"Editar configuração", L"Edit settings"));
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
@@ -190,7 +255,7 @@ void ShowWidgetMenu(Widget& w) {
     if (!cmd) return;
     if (cmd >= kWidgetCommand) {
         if (w.Command(cmd)) app::Redraw(w);
-    } else {
+    } else if (!RunAppearance(w, cmd)) {
         RunCommon(cmd);
     }
 }
@@ -348,9 +413,7 @@ void LoadWidgets() {
         std::unique_ptr<Widget> w = type->make();
         w->id = section;
         w->type = type->key;
-        w->scale = std::clamp(static_cast<float>(g_ini.Number(section, L"Escala", 100)) / 100.f, 0.4f, 4.f);
-        w->opacity = std::clamp(static_cast<float>(g_ini.Number(section, L"Opacidade", 100)) / 100.f, 0.1f, 1.f);
-        w->theme = ResolveTheme(g_ini, section);
+        ReadAppearance(*w);
         w->Load(g_ini);
         Place(*w, index++);
         w->hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kWidgetClass, section.c_str(), WS_POPUP,
