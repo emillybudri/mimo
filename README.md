@@ -1,132 +1,179 @@
+<p align="right"><strong>English</strong> · <a href="./README.pt-BR.md">Português</a></p>
+
 <p align="center"><img src="docs/icone.png" width="96" alt=""></p>
 
 <h1 align="center">Mimo</h1>
 
-<p align="center">Widgets bonitos e leves para a área de trabalho do Windows.<br>
-Um arquivo só, 400 KB, sem instalação e sem nada rodando por trás.</p>
+<p align="center">Pretty, lightweight widgets for the Windows desktop.<br>
+One 400 KB file, no installer and nothing running in the background.</p>
 
-<p align="center"><img src="docs/capturas/vitrine.png" alt="Relógio, calendário, tarefas, relógio de ponteiros, rede, sistema, nota, contagem regressiva, frases e atalhos sobre um fundo rosa e lilás"></p>
+<p align="center">
+  <a href="https://github.com/emillybudri/mimo/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/emillybudri/mimo?color=e0607e" /></a>
+  <a href="https://github.com/emillybudri/mimo/actions/workflows/build.yml"><img alt="Build" src="https://github.com/emillybudri/mimo/actions/workflows/build.yml/badge.svg" /></a>
+  <a href="./LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-8b5cf6" /></a>
+  <img alt="Windows 10 and 11, 64-bit" src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0ea5e9" />
+</p>
 
-[English below](#english)
+<p align="center">
+  <a href="#widgets">Widgets</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#customize">Customize</a> ·
+  <a href="#truly-lightweight">Lightweight</a> ·
+  <a href="#build-from-source">Build</a> ·
+  <a href="#faq">FAQ</a> ·
+  <a href="#contributing">Contributing</a>
+</p>
 
-## O que tem
+<p align="center"><img src="docs/capturas/vitrine.png" alt="Clock, calendar, tasks, analog clock, network, system, note, countdown, quotes and shortcuts on a pink and lilac background"></p>
 
-| Widget | Para que serve |
+## Widgets
+
+| Widget | What it does |
 |---|---|
-| **Relógio** | Hora grande, empilhada ou em linha, com data, segundos e formato 12 h opcionais |
-| **Relógio de ponteiros** | Mostrador analógico, com ponteiro de segundos e números opcionais |
-| **Calendário** | Mês com o dia de hoje marcado; setas para navegar, clique no título para voltar a hoje |
-| **Tarefas** | Lista de afazeres: clique no círculo para concluir, no texto para editar, arraste para reordenar |
-| **Nota** | Um bilhete na tela, com título e texto livre |
-| **Sistema** | Uso de CPU, memória, disco e bateria em barras |
-| **Rede** | Velocidade de download e upload com gráfico do último minuto |
-| **Contagem regressiva** | Quantos dias faltam para uma data (ou quantos se passaram) |
-| **Frases** | Uma frase por dia, por intervalo ou a cada clique, tirada de um arquivo seu |
-| **Atalhos** | Programas, pastas, arquivos e sites com o ícone de verdade; arraste para dentro |
-| **Foto** | Uma moldura para a foto que você escolher ou arrastar até ela |
+| **Clock** | Large time, stacked or on one line, with optional date, seconds and 12-hour format |
+| **Analog clock** | A clock face, with optional second hand and numbers |
+| **Calendar** | The month with today highlighted; arrows to browse, click the title to go back to today |
+| **Tasks** | A to-do list: click the circle to complete, the text to edit, drag to reorder |
+| **Note** | A sticky note on the screen, with a title and free text |
+| **System** | CPU, memory, disk and battery usage as bars |
+| **Network** | Download and upload speed with a graph of the last minute |
+| **Countdown** | How many days are left until a date (or have passed since) |
+| **Quotes** | One quote a day, on an interval or on every click, from a file of your own |
+| **Shortcuts** | Programs, folders, files and websites with their real icons; drag things in |
+| **Photo** | A frame for the photo you pick or drag onto it |
 
-Cada widget pode ter tema, tamanho e transparência próprios, tudo pelo botão direito.
+Every widget can have its own theme, size and opacity, all from the right-click menu.
 
-<p align="center"><img src="docs/capturas/temas.png" alt="O mesmo relógio nos nove temas: rosa, papel, menta, lavanda, noite, grafite, oceano, vidro e transparente"></p>
+<p align="center"><img src="docs/capturas/temas.png" alt="The same clock in the nine themes: rosa, papel, menta, lavanda, noite, grafite, oceano, vidro and transparente"></p>
 
-## Como usar
+## Getting started
 
-1. Baixe o `mimo.exe` na página de [versões](https://github.com/emillybudri/mimo/releases).
-2. Abra. Aparecem um relógio, um calendário e uma lista de tarefas no canto da tela, e um ícone na bandeja (perto do relógio do Windows).
-3. Clique com o **botão direito** num widget para mudar tema, tamanho, transparência e as opções dele. O ícone da bandeja adiciona widgets novos, troca o tema de todos e liga o **Iniciar com o Windows**.
-4. Para arrastar os widgets pela tela, marque **Mover widgets**; desmarque quando terminar.
+**Requirements:** Windows 10 or 11, 64-bit. Nothing else to install.
 
-Os widgets ficam no fundo, atrás das janelas, como parte do papel de parede. Não aparecem na barra de tarefas nem no Alt+Tab.
+1. Download `mimo.exe` from the [latest release](https://github.com/emillybudri/mimo/releases/latest).
+2. Open it. A clock, a calendar and a task list appear in the corner of the screen, and an icon shows up in the tray (next to the Windows clock).
+3. **Right-click** a widget to change its theme, size, opacity and options. The tray icon adds new widgets, changes the theme of all of them and turns on **Start with Windows**.
+4. To drag widgets around, turn on **Move widgets**; turn it off when you are done.
 
-### Onde ficam os dados
+Widgets live on the desktop, behind your windows, as part of the wallpaper. They do not show up in the taskbar or in Alt+Tab. The interface follows your Windows language (English or Portuguese).
 
-Tudo mora em `%APPDATA%\Mimo`: o `mimo.ini` com as posições e opções, e um arquivo de texto para cada lista de tarefas, nota e lista de frases. São arquivos simples, que você pode abrir, copiar e guardar.
+> [!NOTE]
+> The executable is not code-signed, so the first time you open it Windows SmartScreen may say it "protected your PC". Click **More info → Run anyway**. The build is reproducible from this repository by the [build workflow](.github/workflows/build.yml).
 
-**Modo portátil:** ponha um `mimo.ini` (pode ser vazio) ao lado do `mimo.exe` e os dados passam a ficar nessa pasta. Bom para pendrive ou para guardar tudo junto numa pasta sincronizada.
+### Where your data lives
 
-### Personalizar
+Everything is stored in `%APPDATA%\Mimo`: `mimo.ini` with positions and options, plus one text file for each task list, note and quote list. They are plain files you can open, copy and back up.
 
-O `mimo.ini` é editado pelo próprio app, mas também pode ser editado à mão (**Editar configuração** no menu): o Mimo percebe quando você salva e recarrega sozinho. Dá para criar temas com as suas cores, trocar a fonte, mudar o tamanho e a largura de cada widget e muito mais. Todas as opções estão em [docs/CONFIGURACAO.md](docs/CONFIGURACAO.md), e há um exemplo completo em [exemplos/vitrine.ini](exemplos/vitrine.ini).
+**Portable mode:** put a `mimo.ini` (it can be empty) next to `mimo.exe` and the data is kept in that folder instead. Handy for a USB drive or for keeping everything in a synced folder.
 
-Fontes próprias: ponha arquivos `.ttf` ou `.otf` numa pasta `fontes` ao lado do programa ou da configuração e use o nome da fonte em `Fonte=`.
+### Uninstall
 
-## Leve de verdade
+Turn off **Start with Windows** in the tray menu, choose **Quit**, then delete `mimo.exe` and, if you want to remove your data too, the `%APPDATA%\Mimo` folder. Mimo writes nothing else to your system.
 
-Medido com `tools\medir.ps1`, durante 5 minutos, com relógio, calendário, tarefas e sistema abertos, num notebook com Intel Core i5-13420H e Windows 11:
+## Customize
 
-| Medida | Resultado |
+`mimo.ini` is edited by the app itself, but you can also edit it by hand (**Edit settings** in the menu): Mimo notices when you save it and reloads on its own. You can create themes with your own colors, change the font, set the size and width of each widget and more. Every option is listed in the [configuration guide](docs/CONFIGURATION.md), and there is a complete example in [exemplos/vitrine.ini](exemplos/vitrine.ini).
+
+Setting names are in Portuguese (`Tema`, `Largura`, `Titulo`…) whatever the interface language; the guide explains each one. `Idioma=en` in `[Geral]` forces the English interface.
+
+Custom fonts: put `.ttf` or `.otf` files in a `fontes` folder next to the program or the settings file, and use the font name in `Fonte=`.
+
+## Truly lightweight
+
+Measured with `tools\medir.ps1` for 5 minutes, with clock, calendar, tasks and system open, on a laptop with an Intel Core i5-13420H and Windows 11:
+
+| Measure | Result |
 |---|---|
-| Tamanho do `mimo.exe` | 401 KB |
-| Tempo até abrir | 441 ms |
-| Memória em uso (média) | 10,6 MB |
-| Memória privada | 8,4 MB |
-| CPU por hora | 9,4 s |
-| CPU média | 0,022 % |
+| Size of `mimo.exe` | 401 KB |
+| Time to start | 441 ms |
+| Memory in use (average) | 10.6 MB |
+| Private memory | 8.4 MB |
+| CPU per hour | 9.4 s |
+| Average CPU | 0.022 % |
 | Threads | 8 |
-| Objetos GDI | 25 |
+| GDI objects | 25 |
 
-Por que gasta tão pouco:
+Why it uses so little:
 
-- **Só redesenha quando algo muda.** O relógio acorda uma vez por minuto, alinhado à virada do minuto; o calendário, uma vez por dia, à meia-noite. Não há laço rodando sem parar.
-- **Para quando a tela apaga.** Com o monitor desligado, nenhum widget atualiza.
-- **Modo econômico do Windows** (EcoQoS): o processo pede para rodar nos núcleos de baixo consumo.
-- **Desenho em software direto na janela**, sem placa de vídeo, sem navegador embutido e sem linguagem de script.
-- **Um processo só, sem serviço, sem atualizador e sem acesso à internet.**
+- **It only redraws when something changes.** The clock wakes up once a minute, aligned to the turn of the minute; the calendar, once a day, at midnight. There is no loop spinning all the time.
+- **It stops when the screen is off.** With the monitor off, no widget updates.
+- **Windows efficiency mode** (EcoQoS): the process asks to run on the low-power cores.
+- **Software rendering straight into the window**, with no GPU, no embedded browser and no scripting language.
+- **A single process, with no service, no updater and no internet access.**
 
-Para medir no seu computador: `powershell -File tools\medir.ps1 -Minutos 5`.
+To measure on your computer: `powershell -File tools\medir.ps1 -Minutos 5`.
 
-## Compilar
+## Build from source
 
-Precisa só do [Zig](https://ziglang.org/download/) 0.17 (`winget install zig.zig`), que já traz o compilador de C++ e as bibliotecas do Windows.
+All you need is [Zig](https://ziglang.org/download/) 0.17 (`winget install zig.zig`), which ships the C++ compiler and the Windows libraries.
 
 ```
 .\build.cmd
 ```
 
-Ou, no Git Bash ou no WSL, `sh build.sh`. O programa sai em `dist\mimo.exe`.
+Or, in Git Bash or WSL, `sh build.sh`. The program is written to `dist\mimo.exe`.
 
-Para ver os widgets sem abrir o app (útil para testar temas):
+To see the widgets without opening the app (useful for testing themes):
 
 ```
 dist\mimo.exe --dados exemplos\pasta --png capturas --esperar 3
 ```
 
-`--dados` usa outra pasta de dados, `--png` salva cada widget como imagem e fecha, `--esperar` dá alguns segundos para os medidores coletarem amostras.
+`--dados` (or `--data`) uses another data folder, `--png` saves each widget as an image and quits, and `--esperar` (or `--wait`) gives the monitors a few seconds to collect samples.
 
-### Organização do código
+### Code layout
 
 ```
 src/
-  main.cpp       janelas, menus, bandeja, posições e recarga da configuração
-  app.h          tipos comuns: Widget, Canvas, Theme, Ini
-  canvas.cpp     desenho com Direct2D e DirectWrite, fontes próprias
-  theme.cpp      temas prontos e personalizados
-  editor.cpp     caixa de texto para editar no lugar, área de transferência, escolher arquivo
-  util.cpp       texto, datas, arquivos e o leitor de .ini que preserva comentários
-  widgets/       um arquivo por widget
-res/             ícone e informações de versão
-tools/           medição, vitrine e geração do ícone
+  main.cpp       windows, menus, tray, positions and settings reload
+  app.h          shared types: Widget, Canvas, Theme, Ini
+  canvas.cpp     drawing with Direct2D and DirectWrite, custom fonts
+  theme.cpp      built-in and custom themes
+  editor.cpp     in-place text box, clipboard, file picker
+  util.cpp       text, dates, files and the .ini reader that keeps comments
+  widgets/       one file per widget
+res/             icon and version information
+tools/           measurement, showcase and icon generation
 ```
 
-Um widget novo é uma classe que herda de `Widget`, implementa `Size()` e `Draw()` e entra na lista de `widgets.cpp`.
+A new widget is a class that inherits from `Widget`, implements `Size()` and `Draw()` and is added to the list in `widgets.cpp`.
 
-## Licença
+## FAQ
 
-[MIT](LICENSE). Use, modifique e distribua à vontade.
+<details>
+<summary><strong>Does it slow down my computer or drain the battery?</strong></summary>
 
----
+No. Widgets sleep until their content changes, stop while the screen is off and run in Windows efficiency mode. See the measurements above.
+</details>
 
-## English
+<details>
+<summary><strong>Does it connect to the internet?</strong></summary>
 
-**Mimo** is a set of small, pretty widgets for the Windows desktop: clock, analog clock, calendar, tasks, note, system monitor, network monitor, countdown, quotes, shortcuts and a photo frame. It is a single 400 KB executable with no installer and no dependencies, and the interface follows your Windows language (Portuguese or English).
+No. Mimo never makes network requests. The network widget only reads your adapters' counters, and **About Mimo** just opens this page in your browser.
+</details>
 
-- Right-click any widget to change its theme, size, opacity and options. Use the tray icon to add widgets, change the theme of all of them and turn on **Start with Windows**.
-- Turn on **Move widgets** to drag them around.
-- Settings live in `%APPDATA%\Mimo\mimo.ini` and reload automatically when you save the file. Put a `mimo.ini` next to `mimo.exe` for portable mode.
-- Every option is listed in [docs/CONFIGURACAO.md](docs/CONFIGURACAO.md) (in Portuguese; option names are the same in both languages, and `Idioma=en` forces English).
+<details>
+<summary><strong>How do I move a widget?</strong></summary>
 
-Measured over 5 minutes with four widgets open (Core i5-13420H, Windows 11): **10.6 MB** of memory, **9.4 s of CPU per hour** (0.022 % on average), 441 ms to start. Widgets only wake up when their content changes and stop updating while the screen is off.
+Turn on **Move widgets** in the tray or right-click menu, drag the widgets, then turn it off so you don't move them by accident.
+</details>
 
-Build with [Zig](https://ziglang.org/download/) 0.17: run `.\build.cmd`, and the program is written to `dist\mimo.exe`.
+<details>
+<summary><strong>Can I have several clocks or task lists?</strong></summary>
 
-MIT licensed.
+Yes. Use **Add widget** or **Duplicate** as many times as you like. Each one keeps its own options and file.
+</details>
+
+<details>
+<summary><strong>Does it work with multiple monitors?</strong></summary>
+
+Yes. Widgets can be placed on any monitor; their position is saved in `mimo.ini` as screen coordinates.
+</details>
+
+## Contributing
+
+Bug reports, ideas, new themes and new widgets are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started, and see [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+
+## License
+
+Created by [Emilly Budri](https://github.com/emillybudri). Released under the [MIT License](LICENSE): use, modify and share it freely, keeping the copyright notice.

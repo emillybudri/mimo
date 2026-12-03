@@ -1,3 +1,5 @@
+<p align="right"><a href="./CONFIGURATION.md">English</a> · <strong>Português</strong></p>
+
 # Configuração
 
 Quase tudo se ajusta pelo botão direito num widget ou no ícone da bandeja. Este guia é para quem quer ir além, editando o `mimo.ini` à mão (**Editar configuração** no menu). Ao salvar o arquivo, o Mimo recarrega sozinho.
@@ -111,7 +113,7 @@ O texto fica em `<seção>.nota.txt`. Ao editar, **Ctrl+Enter** salva e **Esc** 
 
 | Opção | O que faz | Padrão |
 |---|---|---|
-| `Itens` | Quais barras mostrar, separadas por vírgula: `cpu`, `memoria`, `disco`, `bateria` | todas |
+| `Itens` | Quais barras mostrar, separadas por vírgula: `cpu`, `memoria` (ou `memory`, `ram`), `disco` (ou `disk`), `bateria` (ou `battery`) | todas |
 | `Disco` | Qual unidade medir | `C:` |
 | `Intervalo` | Segundos entre as leituras, de 1 a 60 | `2` |
 
