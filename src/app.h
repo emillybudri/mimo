@@ -110,6 +110,8 @@ struct TextStyle {
     bool italic = false;
 };
 
+D2D1_SIZE_F MeasureText(const Theme& theme, const std::wstring& s, const TextStyle& st, float maxWidth = 4096.f);
+
 class Canvas {
 public:
     Canvas(ID2D1RenderTarget* target, const Theme& theme);

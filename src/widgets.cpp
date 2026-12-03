@@ -4,6 +4,7 @@ std::unique_ptr<Widget> MakeClock();
 std::unique_ptr<Widget> MakeAnalogClock();
 std::unique_ptr<Widget> MakeCalendar();
 std::unique_ptr<Widget> MakeTasks();
+std::unique_ptr<Widget> MakeNote();
 
 const std::vector<WidgetType>& WidgetTypes() {
     static const std::vector<WidgetType> types = {
@@ -11,6 +12,7 @@ const std::vector<WidgetType>& WidgetTypes() {
         {L"analogico", L"analog", L"Relógio de ponteiros", L"Analog clock", MakeAnalogClock},
         {L"calendario", L"calendar", L"Calendário", L"Calendar", MakeCalendar},
         {L"tarefas", L"tasks", L"Tarefas", L"Tasks", MakeTasks},
+        {L"nota", L"note", L"Nota", L"Note", MakeNote},
     };
     return types;
 }

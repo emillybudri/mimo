@@ -146,6 +146,10 @@ void Canvas::Text(const std::wstring& s, const D2D1_RECT_F& r, const TextStyle& 
 }
 
 D2D1_SIZE_F Canvas::Measure(const std::wstring& s, const TextStyle& st, float maxWidth) {
+    return MeasureText(theme, s, st, maxWidth);
+}
+
+D2D1_SIZE_F MeasureText(const Theme& theme, const std::wstring& s, const TextStyle& st, float maxWidth) {
     IDWriteTextLayout* layout = LayoutFor(s.empty() ? L" " : s, theme.font, st, maxWidth, 4096.f);
     if (!layout) return {0, 0};
     DWRITE_TEXT_METRICS m{};
