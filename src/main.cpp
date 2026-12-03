@@ -15,6 +15,7 @@ constexpr wchar_t kHostClass[] = L"MimoHost";
 enum : UINT { kCmdMove = 100, kCmdEditConfig, kCmdExit };
 
 std::wstring g_exeDir, g_dataDir, g_configPath, g_dumpDir;
+int g_dumpWait = 0;
 Ini g_ini;
 std::vector<std::unique_ptr<Widget>> g_widgets;
 bool g_locked = true;
@@ -344,6 +345,10 @@ void LoadWidgets() {
         ChangeWindowMessageFilterEx(w->hwnd, g_taskbarCreated, MSGFLT_ALLOW, nullptr);
         g_widgets.push_back(std::move(w));
     }
+    for (int i = 0; !g_dumpDir.empty() && i < g_dumpWait; i++) {
+        Sleep(1000);
+        for (auto& w : g_widgets) w->Tick();
+    }
     for (auto& w : g_widgets) {
         Present(*w);
         if (g_dumpDir.empty()) {
@@ -369,6 +374,7 @@ void ResolvePaths(int argc, wchar_t** argv) {
     for (int i = 1; i + 1 < argc; i++) {
         if (!wcscmp(argv[i], L"--dados") || !wcscmp(argv[i], L"--data")) g_dataDir = argv[i + 1];
         if (!wcscmp(argv[i], L"--png")) g_dumpDir = argv[i + 1];
+        if (!wcscmp(argv[i], L"--esperar") || !wcscmp(argv[i], L"--wait")) g_dumpWait = _wtoi(argv[i + 1]);
     }
     if (g_dataDir.empty()) g_dataDir = FileExists(g_exeDir + L"\\mimo.ini") ? g_exeDir : KnownFolder(FOLDERID_RoamingAppData) + L"\\Mimo";
     SHCreateDirectoryExW(nullptr, g_dataDir.c_str(), nullptr);
