@@ -1,6 +1,10 @@
 // Mimo · (c) 2026 Emilly Budri · MIT License · https://github.com/emillybudri/mimo
 #pragma once
 
+#ifdef __APPLE__
+#include "mac/win.h"
+#else
+
 #ifndef UNICODE
 #define UNICODE
 #endif
@@ -18,6 +22,7 @@
 #include <d2d1.h>
 #include <dwrite_3.h>
 #include <wincodec.h>
+#endif
 
 #include <functional>
 #include <memory>
@@ -88,6 +93,7 @@ struct Theme {
     float radius = 20.f;
     std::wstring font = L"Segoe UI";
     bool shadow = false;
+    bool blur = false;  // macOS only
 };
 
 bool ParseColor(const std::wstring& s, D2D1_COLOR_F& out);

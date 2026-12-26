@@ -37,7 +37,7 @@ D2D1_COLOR_F Mix(D2D1_COLOR_F a, D2D1_COLOR_F b, float t) {
 namespace {
 
 Theme Make(const wchar_t* name, const wchar_t* bg, const wchar_t* surface, const wchar_t* text, const wchar_t* muted,
-           const wchar_t* accent, float radius, bool shadow = false) {
+           const wchar_t* accent, float radius, bool shadow = false, bool blur = false) {
     Theme t;
     t.name = name;
     ParseColor(bg, t.bg);
@@ -47,6 +47,7 @@ Theme Make(const wchar_t* name, const wchar_t* bg, const wchar_t* surface, const
     ParseColor(accent, t.accent);
     t.radius = radius;
     t.shadow = shadow;
+    t.blur = blur;
     return t;
 }
 
@@ -60,6 +61,7 @@ void Override(const Ini& ini, const std::wstring& section, Theme& t) {
     std::wstring font = ini.Get(section, L"Fonte");
     if (!font.empty()) t.font = font;
     t.shadow = ini.Flag(section, L"Sombra", t.shadow);
+    t.blur = ini.Flag(section, L"Fosco", t.blur);
 }
 
 }
@@ -73,7 +75,7 @@ const std::vector<Theme>& BuiltinThemes() {
         Make(L"noite", L"#1C1D29EB", L"#2B2D3D", L"#EDEDF5", L"#9A9CB0", L"#A594FF", 22),
         Make(L"grafite", L"#262626EB", L"#383838", L"#F2F2F2", L"#A8A8A8", L"#F5A524", 12),
         Make(L"oceano", L"#0F2A44EB", L"#173B5E", L"#E6F1FA", L"#8FB3CF", L"#38BDF8", 20),
-        Make(L"vidro", L"#10121A80", L"#FFFFFF1F", L"#FFFFFF", L"#FFFFFFB8", L"#7DD3FC", 24),
+        Make(L"vidro", L"#10121A80", L"#FFFFFF1F", L"#FFFFFF", L"#FFFFFFB8", L"#7DD3FC", 24, false, true),
         Make(L"transparente", L"#00000000", L"#FFFFFF26", L"#FFFFFF", L"#FFFFFFD9", L"#FFFFFF", 0, true),
     };
     return themes;

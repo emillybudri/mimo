@@ -4,14 +4,15 @@
 
 <h1 align="center">Mimo</h1>
 
-<p align="center">Widgets bonitos e leves para a área de trabalho do Windows.<br>
-Um arquivo só, 400 KB, sem instalação e sem nada rodando por trás.</p>
+<p align="center">Widgets bonitos e leves para a área de trabalho do Windows e do macOS.<br>
+Um arquivo pequeno, sem instalação e sem nada rodando por trás.</p>
 
 <p align="center">
   <a href="https://github.com/emillybudri/mimo/releases/latest"><img alt="Última versão" src="https://img.shields.io/github/v/release/emillybudri/mimo?color=e0607e&label=vers%C3%A3o" /></a>
   <a href="https://github.com/emillybudri/mimo/actions/workflows/build.yml"><img alt="Build" src="https://github.com/emillybudri/mimo/actions/workflows/build.yml/badge.svg" /></a>
   <a href="./LICENSE"><img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-8b5cf6" /></a>
   <img alt="Windows 10 e 11, 64 bits" src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0ea5e9" />
+  <img alt="macOS 13 ou mais recente" src="https://img.shields.io/badge/macOS-13%2B-64748b" />
 </p>
 
 <p align="center">
@@ -48,7 +49,7 @@ Cada widget pode ter tema, tamanho e transparência próprios, tudo pelo botão 
 
 ## Como usar
 
-**Requisitos:** Windows 10 ou 11, 64 bits. Não precisa instalar mais nada.
+**Requisitos:** Windows 10 ou 11, 64 bits, ou [macOS 13 ou mais recente](#no-mac). Não precisa instalar mais nada.
 
 1. Baixe o `mimo.exe` na [versão mais recente](https://github.com/emillybudri/mimo/releases/latest).
 2. Abra. Aparecem um relógio, um calendário e uma lista de tarefas no canto da tela, e um ícone na bandeja (perto do relógio do Windows).
@@ -59,6 +60,19 @@ Os widgets ficam no fundo, atrás das janelas, como parte do papel de parede. N�
 
 > [!NOTE]
 > O executável não tem assinatura digital, então na primeira vez o Windows SmartScreen pode dizer que "protegeu o computador". Clique em **Mais informações → Executar assim mesmo**. O programa é compilado a partir deste repositório pelo [workflow de build](.github/workflows/build.yml).
+
+### No Mac
+
+Para Macs com chip Apple e Intel. Os widgets, os temas e o `mimo.ini` são os mesmos; o que muda é isto:
+
+1. Baixe o `Mimo-macOS.zip` na [versão mais recente](https://github.com/emillybudri/mimo/releases/latest), abra e mova o **Mimo** para a pasta **Aplicativos**.
+2. Abra. O ícone aparece na barra de menus, com o mesmo menu da bandeja do Windows. **Abrir ao iniciar a sessão** fica no lugar de **Iniciar com o Windows**.
+3. Os dados ficam em `~/Library/Application Support/Mimo`. Para o modo portátil, ponha o `mimo.ini` ao lado do `Mimo.app`.
+
+> [!NOTE]
+> O app não é notarizado pela Apple, então o macOS bloqueia a primeira abertura. Vá em **Ajustes do Sistema → Privacidade e Segurança** e clique em **Abrir Mesmo Assim**.
+
+Para desinstalar, desligue **Abrir ao iniciar a sessão**, escolha **Sair** e mova o `Mimo.app` para o Lixo, junto com a pasta dos dados, se quiser.
 
 ### Onde ficam os dados
 
@@ -119,6 +133,16 @@ dist\mimo.exe --dados exemplos\pasta --png capturas --esperar 3
 
 `--dados` (ou `--data`) usa outra pasta de dados, `--png` salva cada widget como imagem e fecha, `--esperar` (ou `--wait`) dá alguns segundos para os medidores coletarem amostras.
 
+### No Mac
+
+Precisa das ferramentas de linha de comando do Xcode (`xcode-select --install`).
+
+```
+sh build-mac.sh
+```
+
+O app sai em `dist/Mimo.app`. As opções acima também funcionam: `dist/Mimo.app/Contents/MacOS/mimo --dados pasta --png capturas`.
+
 ### Organização do código
 
 ```
@@ -130,11 +154,12 @@ src/
   editor.cpp     caixa de texto para editar no lugar, área de transferência, escolher arquivo
   util.cpp       texto, datas, arquivos e o leitor de .ini que preserva comentários
   widgets/       um arquivo por widget
+  mac/           a versão macOS de main, canvas, editor e das chamadas ao sistema
 res/             ícone e informações de versão
 tools/           medição, vitrine e geração do ícone
 ```
 
-Um widget novo é uma classe que herda de `Widget`, implementa `Size()` e `Draw()` e entra na lista de `widgets.cpp`.
+Um widget novo é uma classe que herda de `Widget`, implementa `Size()` e `Draw()` e entra na lista de `widgets.cpp`. Os widgets são os mesmos nos dois sistemas: `mac/win.h` traz os nomes do Windows que eles usam.
 
 ## Perguntas frequentes
 

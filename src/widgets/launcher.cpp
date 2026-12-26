@@ -1,9 +1,11 @@
 // Mimo · (c) 2026 Emilly Budri · MIT License · https://github.com/emillybudri/mimo
 #include "../app.h"
 
+#ifndef __APPLE__
 #include <commctrl.h>
 #include <commoncontrols.h>
 #include <shellapi.h>
+#endif
 
 #include <algorithm>
 #include <cwctype>
@@ -12,7 +14,12 @@ namespace {
 
 constexpr float kP = 14.f, kCellW = 76.f, kCellH = 86.f;
 constexpr int kMaxItems = 24;
+#ifdef __APPLE__
+constexpr wchar_t kSlash = L'/';
+#else
+constexpr wchar_t kSlash = L'\\';
 const IID kImageList = {0x46EB5926, 0x582E, 0x4017, {0x9F, 0xDF, 0xE8, 0x99, 0x8D, 0xAA, 0x09, 0x50}};
+#endif
 
 enum : UINT { kOpen = kWidgetCommand, kRename, kRemove, kAddFile, kAddFolder, kAddSite, kColumns = kWidgetCommand + 20 };
 
@@ -36,13 +43,16 @@ std::wstring NameFor(const std::wstring& target) {
         return host;
     }
     std::wstring name = target;
-    while (name.size() > 3 && name.back() == L'\\') name.pop_back();
-    name = name.substr(name.find_last_of(L'\\') + 1);
+    while (name.size() > 3 && name.back() == kSlash) name.pop_back();
+    name = name.substr(name.find_last_of(kSlash) + 1);
     size_t dot = name.find_last_of(L'.');
     if (dot != std::wstring::npos && dot > 0) name = name.substr(0, dot);
     return name.empty() ? target : name;
 }
 
+#ifdef __APPLE__
+ID2D1Bitmap* IconFor(ID2D1RenderTarget*, const std::wstring& path) { return mac::FileIcon(path); }
+#else
 HICON LargeIcon(const std::wstring& path) {
     SHFILEINFOW info{};
     if (!SHGetFileInfoW(path.c_str(), 0, &info, sizeof(info), SHGFI_SYSICONINDEX)) return nullptr;
@@ -71,6 +81,15 @@ ID2D1Bitmap* IconBitmap(ID2D1RenderTarget* rt, HICON icon) {
     wic->Release();
     return bitmap;
 }
+
+ID2D1Bitmap* IconFor(ID2D1RenderTarget* rt, const std::wstring& path) {
+    HICON icon = LargeIcon(path);
+    if (!icon) return nullptr;
+    ID2D1Bitmap* bitmap = IconBitmap(rt, icon);
+    DestroyIcon(icon);
+    return bitmap;
+}
+#endif
 
 class Launcher final : public Widget {
 public:
@@ -121,11 +140,7 @@ public:
             float cx = (cell.left + cell.right) / 2, top = cell.top + 10;
             if (!item.loaded) {
                 item.loaded = true;
-                if (!IsUrl(item.target))
-                    if (HICON icon = LargeIcon(item.target)) {
-                        item.icon = IconBitmap(c.rt, icon);
-                        DestroyIcon(icon);
-                    }
+                if (!IsUrl(item.target)) item.icon = IconFor(c.rt, item.target);
             }
             if (item.icon) {
                 c.rt->DrawBitmap(item.icon, D2D1::RectF(cx - 22, top, cx + 22, top + 44), 1.f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
@@ -238,7 +253,12 @@ private:
 
     void Open(int i) {
         const std::wstring& t = items_[i].target;
-        if (reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, nullptr, t.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) <= 32)
+#ifdef __APPLE__
+        bool opened = mac::Open(t);
+#else
+        bool opened = reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, nullptr, t.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) > 32;
+#endif
+        if (!opened)
             MessageBoxW(hwnd, (T(L"Não foi possível abrir:\n", L"Could not open:\n") + t).c_str(), L"Mimo", MB_ICONWARNING);
     }
 

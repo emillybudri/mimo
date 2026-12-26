@@ -11,6 +11,14 @@ enum : UINT { kToggleCpu = kWidgetCommand, kToggleMemory, kToggleDisk, kToggleBa
 
 const int kIntervals[] = {1, 2, 5, 10};
 
+#ifdef __APPLE__
+constexpr wchar_t kDrive[] = L"/";
+constexpr double kDiskGb = 1e9;  // as in Finder
+#else
+constexpr wchar_t kDrive[] = L"C:\\";
+constexpr double kDiskGb = 1073741824.0;
+#endif
+
 ULONGLONG ToUll(const FILETIME& ft) { return (static_cast<ULONGLONG>(ft.dwHighDateTime) << 32) | ft.dwLowDateTime; }
 
 std::wstring Decimal(double v) {
@@ -37,7 +45,7 @@ public:
             else if (item == L"disco" || item == L"disk") disk_ = true;
             else if (item == L"bateria" || item == L"battery") battery_ = true;
         }
-        drive_ = ini.Get(id, L"Disco", L"C:\\");
+        drive_ = ini.Get(id, L"Disco", kDrive);
         if (drive_.size() == 2 && drive_[1] == L':') drive_ += L'\\';
         interval_ = std::clamp(static_cast<int>(ini.Number(id, L"Intervalo", 2)), 1, 60);
         Sample();
@@ -131,10 +139,18 @@ private:
                              static_cast<float>(used / total)});
         }
         if (disk_) {
-            ULARGE_INTEGER freeBytes{}, totalBytes{};
+            ULARGE_INTEGER freeBytes;
+            ULARGE_INTEGER totalBytes;
+            freeBytes.QuadPart = 0;
+            totalBytes.QuadPart = 0;
             if (GetDiskFreeSpaceExW(drive_.c_str(), nullptr, &totalBytes, &freeBytes) && totalBytes.QuadPart) {
-                double total = totalBytes.QuadPart / 1073741824.0, free = freeBytes.QuadPart / 1073741824.0;
+                double total = totalBytes.QuadPart / kDiskGb;
+                double free = freeBytes.QuadPart / kDiskGb;
+#ifdef __APPLE__
+                std::wstring name = drive_ == kDrive ? T(L"Disco", L"Disk") : drive_.substr(drive_.find_last_of(L'/') + 1);
+#else
                 std::wstring name = T(L"Disco ", L"Disk ") + drive_.substr(0, 2);
+#endif
                 rows_.push_back({name, Format(L"%.0f GB ", free) + T(L"livres", L"free"), static_cast<float>(1.0 - free / total)});
             }
         }
@@ -149,7 +165,7 @@ private:
     }
 
     std::vector<Row> rows_;
-    std::wstring drive_ = L"C:\\";
+    std::wstring drive_ = kDrive;
     int interval_ = 2;
     bool cpu_ = true, memory_ = true, disk_ = true, battery_ = true;
     ULONGLONG idle_ = 0, kernel_ = 0, user_ = 0;

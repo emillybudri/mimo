@@ -53,12 +53,16 @@ public:
                                (size.height + img.height) / 2);
             radius = std::max(0.f, radius - 10.f);
         }
+        float ox = contain_ ? area.left : (size.width - img.width) / 2, oy = contain_ ? area.top : (size.height - img.height) / 2;
+#ifdef __APPLE__
+        mac::FillRoundImage(c.rt, bitmap, area, radius, ox, oy);
+#else
         ID2D1BitmapBrush* brush = nullptr;
         if (FAILED(c.rt->CreateBitmapBrush(bitmap, &brush))) return;
-        float ox = contain_ ? area.left : (size.width - img.width) / 2, oy = contain_ ? area.top : (size.height - img.height) / 2;
         brush->SetTransform(D2D1::Matrix3x2F::Translation(ox, oy));
         c.rt->FillRoundedRectangle(D2D1::RoundedRect(area, radius, radius), brush);
         brush->Release();
+#endif
     }
 
     void Mouse(UINT msg, float, float) override {
@@ -114,6 +118,9 @@ private:
 
     void ReadSize() {
         if (path_.empty()) return;
+#ifdef __APPLE__
+        mac::ImageSize(path_, imageW_, imageH_);
+#else
         IWICImagingFactory* wic = nullptr;
         if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic)))) return;
         IWICBitmapDecoder* decoder = nullptr;
@@ -127,6 +134,7 @@ private:
         SafeRelease(frame);
         SafeRelease(decoder);
         wic->Release();
+#endif
     }
 
     ID2D1Bitmap* Bitmap(ID2D1RenderTarget* rt, D2D1_SIZE_F size) {
@@ -138,6 +146,11 @@ private:
         UINT h = std::max(1u, static_cast<UINT>(std::lround(imageH_ * s * px)));
         if (bitmap_ && w == cachedW_ && h == cachedH_) return bitmap_;
         SafeRelease(bitmap_);
+#ifdef __APPLE__
+        bitmap_ = mac::LoadImage(path_, w, h, px);
+        cachedW_ = w;
+        cachedH_ = h;
+#else
         IWICImagingFactory* wic = nullptr;
         if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic)))) return nullptr;
         IWICBitmapDecoder* decoder = nullptr;
@@ -162,6 +175,7 @@ private:
         SafeRelease(frame);
         SafeRelease(decoder);
         wic->Release();
+#endif
         return bitmap_;
     }
 

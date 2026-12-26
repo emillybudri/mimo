@@ -129,6 +129,10 @@ public:
 private:
     static float ArrowX(int i) { return kW - kP - 12.f - (i ? 0.f : 34.f); }
 
+#ifdef __APPLE__
+    static int FirstDayOfWeek() { return mac::FirstDayOfWeek(); }
+    static std::wstring DayName(int sundayBased) { return mac::DayName(sundayBased); }
+#else
     static int FirstDayOfWeek() {
         wchar_t buf[4] = {};
         GetLocaleInfoEx(LocaleName(), LOCALE_IFIRSTDAYOFWEEK, buf, 4);
@@ -141,6 +145,7 @@ private:
         GetLocaleInfoEx(LocaleName(), type, buf, 16);
         return Capitalize(buf);
     }
+#endif
 
     Hit HitTest(float mx, float my) const {
         if (my < 8 || my > 48) return None;

@@ -2,7 +2,9 @@
 #include "../app.h"
 
 #include <algorithm>
+#ifndef __APPLE__
 #include <shellapi.h>
+#endif
 
 namespace {
 
@@ -96,8 +98,12 @@ public:
             return false;
         }
         if (cmd == kEditFile) {
+#ifdef __APPLE__
+            mac::OpenInTextEditor(app::DataPath(*this, L"frases.txt"));
+#else
             std::wstring args = L"\"" + app::DataPath(*this, L"frases.txt") + L"\"";
             ShellExecuteW(nullptr, L"open", L"notepad.exe", args.c_str(), nullptr, SW_SHOWNORMAL);
+#endif
             return false;
         }
         if (cmd == kReload) {

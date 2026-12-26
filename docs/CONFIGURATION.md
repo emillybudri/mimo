@@ -4,7 +4,7 @@
 
 Almost everything can be set from the right-click menu of a widget or from the tray icon. This guide is for going further by editing `mimo.ini` by hand (**Edit settings** in the menu). When you save the file, Mimo reloads on its own.
 
-The file lives in `%APPDATA%\Mimo\mimo.ini`, or next to `mimo.exe` in portable mode. It is a plain UTF-8 `.ini` file: sections in brackets, one option per line, and `;` or `#` at the start of a line for comments (Mimo keeps them when it saves).
+The file lives in `%APPDATA%\Mimo\mimo.ini`, or next to `mimo.exe` in portable mode (on the Mac, `~/Library/Application Support/Mimo/mimo.ini` or next to `Mimo.app`). It is a plain UTF-8 `.ini` file: sections in brackets, one option per line, and `;` or `#` at the start of a line for comments (Mimo keeps them when it saves).
 
 Setting names and most values are in Portuguese, whatever the interface language. Where a value also has an English spelling, the tables below say so.
 
@@ -24,10 +24,10 @@ Fonte=Segoe UI
 | Option | What it does | Default |
 |---|---|---|
 | `Tema` | Theme of every widget that has not picked its own | `rosa` |
-| `Idioma` | Interface language: `auto` (the Windows one), `pt` or `en` | `auto` |
+| `Idioma` | Interface language: `auto` (the system one), `pt` or `en` | `auto` |
 | `Travado` | `0` lets you drag widgets around the screen | `1` |
 | `Bandeja` | `0` hides the tray icon | `1` |
-| `Fonte` | Font of every widget | `Segoe UI` |
+| `Fonte` | Font of every widget | `Segoe UI` (the system font on the Mac) |
 
 ## Widgets
 
@@ -47,7 +47,7 @@ Options every widget accepts:
 | Option | What it does | Default |
 |---|---|---|
 | `Tipo` | The widget type (table below) | required |
-| `X`, `Y` | Position on the screen, in pixels | next to the others |
+| `X`, `Y` | Position on the screen, in pixels (points on the Mac), from the top left | next to the others |
 | `Tema` | Theme for this widget only | the one in `[Geral]` |
 | `Escala` | Size as a percentage, from 40 to 400 | `100` |
 | `Opacidade` | Opacity as a percentage, from 10 to 100 | `100` |
@@ -55,6 +55,7 @@ Options every widget accepts:
 | `Raio` | Corner radius, in pixels | from the theme |
 | `Fonte` | Font for this widget only | the general one |
 | `Sombra` | Shadow behind the text, good on themes without a panel | from the theme |
+| `Fosco` | On the Mac, frosts the wallpaper behind the panel; shows best with a translucent `Fundo` | on in `vidro`, off in the others |
 
 | `Tipo` | Also accepts | Widget |
 |---|---|---|
@@ -88,7 +89,7 @@ Options every widget accepts:
 
 ### Calendar
 
-No options. The first day of the week and the month names follow Windows.
+No options. The first day of the week and the month names follow the system.
 
 ### Tasks
 
@@ -109,14 +110,14 @@ On the widget: click **+** to add, the circle to complete, the text to edit and 
 | `Largura` | Width in pixels, from 200 to 900 | `300` |
 | `Altura` | Minimum height; the note grows with the text | `150` |
 
-The text is stored in `<section>.nota.txt`. While editing, **Ctrl+Enter** saves and **Esc** cancels.
+The text is stored in `<section>.nota.txt`. While editing, **Ctrl+Enter** (or **⌘Enter** on the Mac) saves and **Esc** cancels.
 
 ### System
 
 | Option | What it does | Default |
 |---|---|---|
 | `Itens` | Which bars to show, comma-separated: `cpu`, `memoria` (or `memory`, `ram`), `disco` (or `disk`), `bateria` (or `battery`) | all |
-| `Disco` | Which drive to measure | `C:` |
+| `Disco` | Which drive to measure; on the Mac, a folder such as `/Volumes/Backup` | `C:` (`/` on the Mac) |
 | `Intervalo` | Seconds between readings, from 1 to 60 | `2` |
 
 The battery only shows up on computers that have one.
@@ -162,6 +163,8 @@ Atalho1=Budget|C:\Users\Me\Documents\budget.xlsx
 Atalho2=Downloads|C:\Users\Me\Downloads
 Atalho3=Calendar|https://calendar.google.com
 ```
+
+On the Mac, targets look like `/Applications/Safari.app` or `~/Downloads`.
 
 You can also drag files and folders onto the widget, or use the right-click menu.
 
@@ -211,7 +214,7 @@ Colors accept `#RGB`, `#RRGGBB`, `#RRGGBBAA` (the last two digits are the opacit
 
 ## Fonts
 
-Mimo can use any font installed on Windows. To use a font without installing it, put the `.ttf` or `.otf` files in a `fontes` folder next to `mimo.exe` or `mimo.ini` and write the family name in `Fonte=`.
+Mimo can use any font installed on the system. To use a font without installing it, put the `.ttf` or `.otf` files in a `fontes` folder next to `mimo.exe` (or `Mimo.app`) or `mimo.ini` and write the family name in `Fonte=`.
 
 ## Command line
 
@@ -221,4 +224,4 @@ Mimo can use any font installed on Windows. To use a font without installing it,
 | `--png <folder>` | Saves each widget as a PNG image and quits, without showing anything |
 | `--esperar <seconds>` | With `--png`, waits before saving so the monitors can collect samples |
 
-`--data` and `--wait` work too.
+`--data` and `--wait` work too. On the Mac, the program is `Mimo.app/Contents/MacOS/mimo`.

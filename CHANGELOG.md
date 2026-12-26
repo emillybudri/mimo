@@ -6,6 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- macOS version (13 or later, Apple silicon and Intel) with the same widgets, themes and
+  `mimo.ini`: menu bar icon, open at login, drag and drop, portable mode and the
+  `--dados`, `--png` and `--esperar` options. Built with `build-mac.sh`.
+  Widgets pause while other windows cover them.
+- `Fosco` option: frosted glass behind the panel on macOS, on by default in the `vidro` theme.
+
 ## [1.0.1] - 2026-12-03
 
 ### Added

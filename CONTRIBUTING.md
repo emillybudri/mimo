@@ -11,8 +11,9 @@ src/                      the app (C++17, Win32, Direct2D, DirectWrite)
 ├─ app.h                  shared types: Widget, Canvas, Theme, Ini
 ├─ canvas.cpp · theme.cpp drawing, fonts and themes
 ├─ editor.cpp · util.cpp  in-place editing, text, dates, files and the .ini reader
-└─ widgets/               one file per widget
-res/                      icon (mimo.ico) and version information (mimo.rc)
+├─ widgets/               one file per widget, shared by Windows and macOS
+└─ mac/                   the macOS app (AppKit, Core Graphics, Core Text); win.h has the Windows names the widgets use
+res/                      icon (mimo.ico) and version information (mimo.rc, Info.plist)
 docs/                     configuration guide (EN and PT) and screenshots
 exemplos/vitrine.ini      the settings used for the README screenshots
 tools/                    medir.ps1 (measurements), vitrine.py (showcase), icone.py (icon)
@@ -54,6 +55,10 @@ dist\mimo.exe --dados teste --png teste\png --esperar 3
 
 The last command renders every widget of `exemplos\vitrine.ini` to PNG files in `teste\png`
 and quits, without showing anything (the CI runs the same check with the default widgets).
+On the Mac, build with `sh build-mac.sh` and run `dist/Mimo.app/Contents/MacOS/mimo` with the same options.
+Menus and windows live in both `src/main.cpp` and `src/mac/main.mm`: a new entry goes in the two. If you only
+have one of the systems, say so in the pull request; the CI builds both.
+
 If you changed something visual, attach before and after images to the pull request.
 To regenerate the README showcase, use `python tools\vitrine.py teste\png docs\capturas\vitrine.png`
 (needs Pillow). The `teste` folder is ignored by git.
@@ -76,8 +81,8 @@ Add a line to [CHANGELOG.md](CHANGELOG.md) under *Unreleased* for anything users
 ## Releases
 
 1. Move the *Unreleased* entries in `CHANGELOG.md` to a new version section.
-2. Update the version in `res/mimo.rc` (`FILEVERSION`, `PRODUCTVERSION` and both strings).
-3. Commit, then tag `vX.Y.Z` and push the tag. The workflow builds `mimo.exe`, checks it and
+2. Update the version in `res/mimo.rc` (`FILEVERSION`, `PRODUCTVERSION` and both strings); the macOS build reads it from there.
+3. Commit, then tag `vX.Y.Z` and push the tag. The workflow builds `mimo.exe` and `Mimo.app`, checks them and
    publishes the release with the notes from the changelog.
 
 ## Code of conduct

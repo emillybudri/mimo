@@ -4,7 +4,7 @@
 
 Quase tudo se ajusta pelo botão direito num widget ou no ícone da bandeja. Este guia é para quem quer ir além, editando o `mimo.ini` à mão (**Editar configuração** no menu). Ao salvar o arquivo, o Mimo recarrega sozinho.
 
-O arquivo fica em `%APPDATA%\Mimo\mimo.ini`, ou ao lado do `mimo.exe` no modo portátil. É um `.ini` comum em UTF-8: seções entre colchetes, uma opção por linha, `;` ou `#` no começo da linha para comentários (que o Mimo preserva ao salvar).
+O arquivo fica em `%APPDATA%\Mimo\mimo.ini`, ou ao lado do `mimo.exe` no modo portátil (no Mac, `~/Library/Application Support/Mimo/mimo.ini` ou ao lado do `Mimo.app`). É um `.ini` comum em UTF-8: seções entre colchetes, uma opção por linha, `;` ou `#` no começo da linha para comentários (que o Mimo preserva ao salvar).
 
 Valores de sim e não aceitam `1`, `sim`, `true`, `yes` ou `on` para ligar, e qualquer outra coisa para desligar.
 
@@ -22,10 +22,10 @@ Fonte=Segoe UI
 | Opção | O que faz | Padrão |
 |---|---|---|
 | `Tema` | Tema de todos os widgets que não escolheram o seu | `rosa` |
-| `Idioma` | `auto` (o do Windows), `pt` ou `en` | `auto` |
+| `Idioma` | `auto` (o do sistema), `pt` ou `en` | `auto` |
 | `Travado` | `0` deixa arrastar os widgets pela tela | `1` |
 | `Bandeja` | `0` esconde o ícone da bandeja | `1` |
-| `Fonte` | Fonte de todos os widgets | `Segoe UI` |
+| `Fonte` | Fonte de todos os widgets | `Segoe UI` (a do sistema no Mac) |
 
 ## Widgets
 
@@ -45,7 +45,7 @@ Opções que todo widget aceita:
 | Opção | O que faz | Padrão |
 |---|---|---|
 | `Tipo` | O tipo do widget (tabela abaixo) | obrigatório |
-| `X`, `Y` | Posição na tela, em pixels | ao lado dos outros |
+| `X`, `Y` | Posição na tela, em pixels (pontos no Mac), a partir do canto superior esquerdo | ao lado dos outros |
 | `Tema` | Tema só deste widget | o de `[Geral]` |
 | `Escala` | Tamanho em porcentagem, de 40 a 400 | `100` |
 | `Opacidade` | Transparência em porcentagem, de 10 a 100 | `100` |
@@ -53,6 +53,7 @@ Opções que todo widget aceita:
 | `Raio` | Arredondamento dos cantos, em pixels | do tema |
 | `Fonte` | Fonte só deste widget | a geral |
 | `Sombra` | Sombra atrás do texto, boa sobre fundos sem painel | do tema |
+| `Fosco` | No Mac, desfoca o papel de parede atrás do painel; aparece melhor com um `Fundo` translúcido | ligado no `vidro`, desligado nos outros |
 
 | `Tipo` | Também aceita | Widget |
 |---|---|---|
@@ -86,7 +87,7 @@ Opções que todo widget aceita:
 
 ### Calendário
 
-Não tem opções. O primeiro dia da semana e os nomes dos meses seguem o Windows.
+Não tem opções. O primeiro dia da semana e os nomes dos meses seguem o sistema.
 
 ### Tarefas
 
@@ -107,14 +108,14 @@ No widget: clique no **+** para adicionar, no círculo para concluir, no texto p
 | `Largura` | Largura em pixels, de 200 a 900 | `300` |
 | `Altura` | Altura mínima; a nota cresce com o texto | `150` |
 
-O texto fica em `<seção>.nota.txt`. Ao editar, **Ctrl+Enter** salva e **Esc** cancela.
+O texto fica em `<seção>.nota.txt`. Ao editar, **Ctrl+Enter** (ou **⌘Enter** no Mac) salva e **Esc** cancela.
 
 ### Sistema
 
 | Opção | O que faz | Padrão |
 |---|---|---|
 | `Itens` | Quais barras mostrar, separadas por vírgula: `cpu`, `memoria` (ou `memory`, `ram`), `disco` (ou `disk`), `bateria` (ou `battery`) | todas |
-| `Disco` | Qual unidade medir | `C:` |
+| `Disco` | Qual unidade medir; no Mac, uma pasta como `/Volumes/Backup` | `C:` (`/` no Mac) |
 | `Intervalo` | Segundos entre as leituras, de 1 a 60 | `2` |
 
 A bateria só aparece em computadores que têm uma.
@@ -160,6 +161,8 @@ Atalho1=Planilha|C:\Users\Eu\Documents\contas.xlsx
 Atalho2=Downloads|C:\Users\Eu\Downloads
 Atalho3=Agenda|https://calendar.google.com
 ```
+
+No Mac, os destinos são como `/Applications/Safari.app` ou `~/Downloads`.
 
 Também dá para arrastar arquivos e pastas até o widget, ou usar o botão direito.
 
@@ -209,7 +212,7 @@ Cores aceitam `#RGB`, `#RRGGBB`, `#RRGGBBAA` (os dois últimos dígitos são a t
 
 ## Fontes
 
-O Mimo usa qualquer fonte instalada no Windows. Para usar uma fonte sem instalar, ponha os arquivos `.ttf` ou `.otf` numa pasta `fontes` ao lado do `mimo.exe` ou do `mimo.ini` e escreva o nome da família em `Fonte=`.
+O Mimo usa qualquer fonte instalada no sistema. Para usar uma fonte sem instalar, ponha os arquivos `.ttf` ou `.otf` numa pasta `fontes` ao lado do `mimo.exe` (ou do `Mimo.app`) ou do `mimo.ini` e escreva o nome da família em `Fonte=`.
 
 ## Linha de comando
 
@@ -219,4 +222,4 @@ O Mimo usa qualquer fonte instalada no Windows. Para usar uma fonte sem instalar
 | `--png <pasta>` | Salva cada widget como imagem PNG e fecha, sem mostrar nada |
 | `--esperar <segundos>` | Com `--png`, espera antes de salvar para os medidores coletarem amostras |
 
-`--data` e `--wait` também funcionam.
+`--data` e `--wait` também funcionam. No Mac, o programa é `Mimo.app/Contents/MacOS/mimo`.

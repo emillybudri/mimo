@@ -1,10 +1,12 @@
 // Mimo · (c) 2026 Emilly Budri · MIT License · https://github.com/emillybudri/mimo
 #include "../app.h"
 
+#ifndef __APPLE__
 #include <winsock2.h>
 #include <ws2ipdef.h>
 #include <iphlpapi.h>
 #include <netioapi.h>
+#endif
 
 #include <algorithm>
 #include <deque>
@@ -85,6 +87,9 @@ private:
     }
 
     static bool Read(ULONG64& in, ULONG64& out) {
+#ifdef __APPLE__
+        return mac::NetworkBytes(in, out);
+#else
         MIB_IF_TABLE2* table = nullptr;
         if (GetIfTable2(&table) != NO_ERROR) return false;
         in = out = 0;
@@ -97,6 +102,7 @@ private:
         }
         FreeMibTable(table);
         return true;
+#endif
     }
 
     std::deque<double> down_, up_;

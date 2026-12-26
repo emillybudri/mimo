@@ -5,6 +5,8 @@
 #include <cwchar>
 #include <cwctype>
 
+#ifndef __APPLE__  // see mac/system.mm
+
 std::string ToUtf8(const std::wstring& s) {
     if (s.empty()) return {};
     int n = WideCharToMultiByte(CP_UTF8, 0, s.c_str(), static_cast<int>(s.size()), nullptr, 0, nullptr, nullptr);
@@ -59,6 +61,8 @@ bool FileExists(const std::wstring& path) {
     return a != INVALID_FILE_ATTRIBUTES;
 }
 
+#endif
+
 std::wstring Trim(const std::wstring& s) {
     size_t a = s.find_first_not_of(L" \t\r\n");
     if (a == std::wstring::npos) return {};
@@ -112,11 +116,13 @@ std::wstring Capitalize(std::wstring s) {
     return s;
 }
 
+#ifndef __APPLE__
 SYSTEMTIME Now() {
     SYSTEMTIME st;
     GetLocalTime(&st);
     return st;
 }
+#endif
 
 DWORD MsToNextSecond() {
     SYSTEMTIME st = Now();
@@ -134,11 +140,13 @@ DWORD MsToMidnight() {
     return 24u * 3600u * 1000u - elapsed + 500u;
 }
 
+#ifndef __APPLE__
 std::wstring FormatDate(const SYSTEMTIME& st, const wchar_t* pattern) {
     wchar_t buf[128] = {};
     GetDateFormatEx(LocaleName(), 0, &st, pattern, buf, 128, nullptr);
     return buf;
 }
+#endif
 
 namespace {
 bool g_portuguese = true;

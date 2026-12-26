@@ -4,14 +4,15 @@
 
 <h1 align="center">Mimo</h1>
 
-<p align="center">Pretty, lightweight widgets for the Windows desktop.<br>
-One 400 KB file, no installer and nothing running in the background.</p>
+<p align="center">Pretty, lightweight widgets for the Windows and macOS desktop.<br>
+One small file, no installer and nothing running in the background.</p>
 
 <p align="center">
   <a href="https://github.com/emillybudri/mimo/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/emillybudri/mimo?color=e0607e" /></a>
   <a href="https://github.com/emillybudri/mimo/actions/workflows/build.yml"><img alt="Build" src="https://github.com/emillybudri/mimo/actions/workflows/build.yml/badge.svg" /></a>
   <a href="./LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-8b5cf6" /></a>
   <img alt="Windows 10 and 11, 64-bit" src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0ea5e9" />
+  <img alt="macOS 13 or later" src="https://img.shields.io/badge/macOS-13%2B-64748b" />
 </p>
 
 <p align="center">
@@ -48,7 +49,7 @@ Every widget can have its own theme, size and opacity, all from the right-click 
 
 ## Getting started
 
-**Requirements:** Windows 10 or 11, 64-bit. Nothing else to install.
+**Requirements:** Windows 10 or 11, 64-bit, or [macOS 13 or later](#on-the-mac). Nothing else to install.
 
 1. Download `mimo.exe` from the [latest release](https://github.com/emillybudri/mimo/releases/latest).
 2. Open it. A clock, a calendar and a task list appear in the corner of the screen, and an icon shows up in the tray (next to the Windows clock).
@@ -59,6 +60,19 @@ Widgets live on the desktop, behind your windows, as part of the wallpaper. They
 
 > [!NOTE]
 > The executable is not code-signed, so the first time you open it Windows SmartScreen may say it "protected your PC". Click **More info → Run anyway**. The build is reproducible from this repository by the [build workflow](.github/workflows/build.yml).
+
+### On the Mac
+
+For Apple silicon and Intel Macs. The widgets, themes and `mimo.ini` are the same; this is what changes:
+
+1. Download `Mimo-macOS.zip` from the [latest release](https://github.com/emillybudri/mimo/releases/latest), open it and move **Mimo** to the **Applications** folder.
+2. Open it. The icon shows up in the menu bar, with the same menu as the Windows tray icon. **Open at login** takes the place of **Start with Windows**.
+3. Your data is in `~/Library/Application Support/Mimo`. For portable mode, put `mimo.ini` next to `Mimo.app`.
+
+> [!NOTE]
+> The app is not notarized by Apple, so macOS blocks it the first time. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+To uninstall, turn off **Open at login**, choose **Quit** and move `Mimo.app` to the Trash, along with the data folder if you want.
 
 ### Where your data lives
 
@@ -121,6 +135,16 @@ dist\mimo.exe --dados exemplos\pasta --png capturas --esperar 3
 
 `--dados` (or `--data`) uses another data folder, `--png` saves each widget as an image and quits, and `--esperar` (or `--wait`) gives the monitors a few seconds to collect samples.
 
+### On the Mac
+
+You need the Xcode command line tools (`xcode-select --install`).
+
+```
+sh build-mac.sh
+```
+
+The app is written to `dist/Mimo.app`. The options above work too: `dist/Mimo.app/Contents/MacOS/mimo --dados folder --png captures`.
+
 ### Code layout
 
 ```
@@ -132,11 +156,12 @@ src/
   editor.cpp     in-place text box, clipboard, file picker
   util.cpp       text, dates, files and the .ini reader that keeps comments
   widgets/       one file per widget
+  mac/           the macOS version of main, canvas, editor and the system calls
 res/             icon and version information
 tools/           measurement, showcase and icon generation
 ```
 
-A new widget is a class that inherits from `Widget`, implements `Size()` and `Draw()` and is added to the list in `widgets.cpp`.
+A new widget is a class that inherits from `Widget`, implements `Size()` and `Draw()` and is added to the list in `widgets.cpp`. Widgets are shared by both systems: `mac/win.h` has the Windows names they use.
 
 ## FAQ
 
